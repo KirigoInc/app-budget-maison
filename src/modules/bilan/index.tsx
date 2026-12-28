@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { NavMois } from '../../composants/calendrier';
+import { Pastille, teinte } from '../../composants/icones';
 import { Barre, Point } from '../../composants/ui';
 import { euros, eurosRonds } from '../../noyau/argent';
 import { bilanDuMois } from '../../noyau/calculs';
@@ -8,7 +9,7 @@ import { etat, nomDe } from '../../noyau/magasin';
 import { adresse } from '../../noyau/navigation';
 import type { Module } from '../../noyau/registre';
 import type { Espace } from '../../noyau/types';
-import { nomCategorie } from '../budgets';
+import { iconeCategorie, nomCategorie } from '../budgets';
 
 const nomEspace = (e: Espace) => (e === 'commun' ? 'Commun' : nomDe(e));
 
@@ -25,7 +26,7 @@ function Bilan() {
       <div class="head"><p class="s">Bilan du mois</p><NavMois mois={mois} max={courant} onChange={setMois} />
         <h1 style={{ margin: '10px 0 14px' }}>{!b.revenus ? `${eurosRonds(b.depenses)} dépensés à deux` : b.reste >= 0 ? `Il vous reste ${eurosRonds(b.reste)} à deux` : `Vous dépassez vos revenus de ${eurosRonds(-b.reste)}`}</h1></div>
       <section>
-        <div class="lines">
+        <div class="bulle lines">
           <div><span>Revenus à deux</span><b class="n">{euros(b.revenus)}</b></div>
           <div><span>Dépenses à deux</span><b class="n">− {euros(b.depenses)}</b></div>
           {b.epargne > 0 && <div><span>Mis de côté</span><b class="n">− {euros(b.epargne)}</b></div>}
@@ -33,22 +34,23 @@ function Bilan() {
         {!b.revenus && <p class="s aide">Ajoute vos revenus du mois pour voir ce qu’il reste.</p>}
         {b.depenses > 0 && <>
           <h2>Qui a dépensé quoi</h2>
-          <div class="split" aria-hidden="true">{b.espaces.filter((e) => e.montant).map((e) => <i key={e.espace} class={'d-' + e.espace} style={{ flex: e.montant }} />)}</div>
-          <div class="leg">{b.espaces.map((e) => <span key={e.espace}><Point espace={e.espace} />{nomEspace(e.espace)} <b class="n">{euros(e.montant)}</b></span>)}</div>
+          <div class="bulle"><div class="split" aria-hidden="true">{b.espaces.filter((e) => e.montant).map((e) => <i key={e.espace} class={'d-' + e.espace} style={{ flex: e.montant }} />)}</div>
+          <div class="leg">{b.espaces.map((e) => <span key={e.espace}><Point espace={e.espace} />{nomEspace(e.espace)} <b class="n">{euros(e.montant)}</b></span>)}</div></div>
         </>}
         <h2>Par catégorie</h2>
-        {b.postes.map((p) => (
-          <a class="cat" key={p.voyages ? 'voyages' : p.categorieId} style={{ textDecoration: 'none' }}
+        {b.postes.length > 0 && <div class="bulle liste">{b.postes.map((p) => (
+          <a class={'cat' + (p.voyages ? '' : teinte(iconeCategorie(p.categorieId)))} key={p.voyages ? 'voyages' : p.categorieId}
             href={p.voyages ? adresse('voyages') : adresse('depenses', mois, 'tout', ...(p.categorieId ? [p.categorieId] : []))}>
+            <Pastille nom={p.voyages ? 'carte' : iconeCategorie(p.categorieId)} /><div>
             <span><b>{p.voyages ? 'Voyages' : nomCategorie(p.categorieId)}</b><b class="n">{euros(p.montant)}</b></span>
             <Barre valeur={p.montant} max={max} nue />
-            <small>{p.voyages ? 'Hors budgets par catégorie' : b.comparable && ecart(p.montant - p.avant)}</small>
+            <small>{p.voyages ? 'Hors budgets par catégorie' : b.comparable && ecart(p.montant - p.avant)}</small></div>
           </a>
-        ))}
+        ))}</div>}
         {!b.postes.length && <p class="s">Aucune dépense ce mois-ci.</p>}
-        {(b.hausse || b.aRembourser > 0) && <><h2>À regarder ensemble</h2>
+        {(b.hausse || b.aRembourser > 0) && <><h2>À regarder ensemble</h2><div class="bulle">
           {b.hausse && <p>{nomCategorie(b.hausse.categorieId)} est le poste qui a le plus augmenté : {euros(b.hausse.montant - b.hausse.avant)} de plus qu’{en}.</p>}
-          {b.aRembourser > 0 && <p style={{ marginTop: '6px' }}>{euros(b.aRembourser)} de frais professionnels restent à rembourser.</p>}</>}
+          {b.aRembourser > 0 && <p style={{ marginTop: '6px' }}>{euros(b.aRembourser)} de frais professionnels restent à rembourser.</p>}</div></>}
       </section>
     </>
   );

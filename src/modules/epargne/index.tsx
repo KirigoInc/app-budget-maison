@@ -1,8 +1,8 @@
 import { useState } from 'preact/hooks';
 import { fermerFeuille, montrer } from '../../composants/feuilles';
-import { Icone } from '../../composants/icones';
+import { Icone, Pastille } from '../../composants/icones';
 import { GrandMontant } from '../../composants/montant';
-import { Barre, Champ, Feuille, Point, Retour, Segment } from '../../composants/ui';
+import { Anneau, Barre, Champ, Feuille, Point, Retour, Segment } from '../../composants/ui';
 import { euros, eurosRonds, lireMontant, montantSaisi } from '../../noyau/argent';
 import { parDate } from '../../noyau/calculs';
 import { aujourdhui, direJour } from '../../noyau/dates';
@@ -17,11 +17,11 @@ export function ListeEpargne() {
   return (
     <>
       <h2>Épargne</h2>
-      {etat.tables.Epargne.map((e) => {
+      {etat.tables.Epargne.length > 0 && <div class="bulle liste">{etat.tables.Epargne.map((e) => {
         const total = totalEpargne(e.id);
-        return <a class="cat" key={e.id} href={adresse('epargne', e.id)} style={{ textDecoration: 'none' }}>
-          <span><b>{e.nom}</b><span class="n">{euros(total)}{e.cible ? ` sur ${euros(e.cible)}` : ''}</span></span>{!!e.cible && <Barre valeur={total} max={e.cible} />}</a>;
-      })}
+        return <a class="cat" key={e.id} href={adresse('epargne', e.id)}><Pastille nom="revenu" /><div>
+          <span><b>{e.nom}</b><span class="n">{euros(total)}{e.cible ? ` sur ${euros(e.cible)}` : ''}</span></span>{!!e.cible && <Barre valeur={total} max={e.cible} />}</div></a>;
+      })}</div>}
       <button class="sec large" onClick={() => montrer(() => <FicheEpargne />)}>Créer un projet d’épargne</button>
     </>
   );
@@ -35,15 +35,15 @@ function DetailEpargne({ suite }: { suite: string[] }) {
   return (
     <>
       <div class="hero"><Retour vers={adresse('projets')}>Projets</Retour><h1>{e.nom}</h1>
-        <p class="big n" style={{ marginTop: '14px' }}>{eurosRonds(total)}</p>
-        {e.cible ? <><Barre valeur={total} max={e.cible} /><small>{total >= e.cible ? 'Objectif atteint' : `Reste ${euros(e.cible - total)}`} sur {euros(e.cible)}.</small></> : <small>mis de côté</small>}</div>
+        <div class="bulle tete"><div><p class="big n">{eurosRonds(total)}</p>
+        {e.cible ? <small>{total >= e.cible ? 'Objectif atteint' : `Reste ${euros(e.cible - total)}`} sur {euros(e.cible)}.</small> : <small>mis de côté</small>}</div>{!!e.cible && <Anneau valeur={total} max={e.cible} />}</div></div>
       <section>
         {!!e.mensuel && <p style={{ marginTop: '16px' }}>Prévu : <b class="n">{euros(e.mensuel)}</b> par mois et par personne.</p>}
         <button class="pri large" onClick={() => montrer(() => <Verser epargne={e} />)}>Mettre de côté</button>
         <button class="sec large" onClick={() => montrer(() => <FicheEpargne epargne={e} />)}>Modifier ce projet</button>
         <h2>Versements</h2>
-        {versements.map((v) => <div class="row" key={v.id}><span class="ic"><Icone nom="revenu" /></span><span><b>{nomDe(v.personne)}</b><small><Point espace={v.personne} />{direJour(v.date)}</small></span><b class="n">{euros(v.montant)}</b>
-          <button class="rond" aria-label={`Supprimer le versement de ${euros(v.montant)}`} onClick={() => annoncer('Versement supprimé', modifier([retirer('Versements', v.id)]))}><Icone nom="croix" /></button></div>)}
+        {versements.length > 0 && <div class="bulle liste">{versements.map((v) => <div class="row" key={v.id}><Pastille nom="revenu" /><span><b>{nomDe(v.personne)}</b><small><Point espace={v.personne} />{direJour(v.date)}</small></span><b class="n">{euros(v.montant)}</b>
+          <button class="rond" aria-label={`Supprimer le versement de ${euros(v.montant)}`} onClick={() => annoncer('Versement supprimé', modifier([retirer('Versements', v.id)]))}><Icone nom="croix" /></button></div>)}</div>}
         {!versements.length && <p class="s">Aucun versement. L’appli note ce que vous mettez de côté, elle ne fait pas de virement.</p>}
       </section>
     </>

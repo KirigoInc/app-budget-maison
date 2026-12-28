@@ -79,13 +79,13 @@ function Appareils() {
   return (
     <>
       <h2>Mes appareils connectés</h2>
-      {erreur ? <p class="s">{erreur}</p> : !liste ? <p class="s">Chargement…</p> : liste.map((a) => (
+      {erreur ? <p class="s">{erreur}</p> : !liste ? <p class="s">Chargement…</p> : <div class="bulle liste">{liste.map((a) => (
         <div class="row" key={a.id}>
           <span class="ic" aria-hidden="true">{a.actuel ? '●' : '○'}</span>
           <span><b>{a.nom}</b><small>{a.actuel ? 'Cet appareil' : 'Utilisé le ' + jourDe(a.vue)}</small></span>
           {!a.actuel && <button class="danger" onClick={() => suivre(revoquer(jeton, a.id))} aria-label={'Déconnecter ' + a.nom}>Déconnecter</button>}
         </div>
-      ))}
+      ))}</div>}
     </>
   );
 }

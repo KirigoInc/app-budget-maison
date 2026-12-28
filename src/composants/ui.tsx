@@ -22,6 +22,15 @@ export const Barre = ({ valeur, max, alerte, nue }: { valeur: number; max: numbe
   <div class={'bar' + (nue ? ' nue' : '') + (alerte ? ' alerte' : '')}><i style={{ width: pourcent(valeur, max) + '%' }} /></div>
 );
 
+/** Anneau des grandes cartes. Décoratif : les montants sont toujours écrits à côté. */
+export const Anneau = ({ valeur, max, alerte }: { valeur: number; max: number; alerte?: boolean }) => max > 0 ? (
+  <div class={'anneau' + (alerte ? ' alerte' : '')} aria-hidden="true">
+    <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" />
+      {valeur > 0 && <circle class="part" cx="50" cy="50" r="42" pathLength={100} stroke-dasharray={`${pourcent(valeur, max)} 100`} />}</svg>
+    <b>{Math.max(0, Math.floor((valeur / max) * 100))} %</b>
+  </div>
+) : null;
+
 export const Point = ({ espace }: { espace: string }) => <i class={'dot d-' + espace} />;
 
 export function Champ({ titre, aide, erreur, ...props }: {

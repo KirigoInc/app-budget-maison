@@ -1,5 +1,5 @@
 import { montrer } from '../../composants/feuilles';
-import { Icone } from '../../composants/icones';
+import { Pastille } from '../../composants/icones';
 import { Point } from '../../composants/ui';
 import { euros } from '../../noyau/argent';
 import { rembourse } from '../../noyau/calculs';
@@ -21,7 +21,7 @@ export function LigneDepense({ depense: d, dansVoyage }: { depense: Depense; dan
   ].filter(Boolean).join(', ');
   return (
     <button class="row" onClick={() => montrer(() => <FicheDepense depense={d} />)}>
-      <span class="ic"><Icone nom={d.cache_par ? 'cache' : iconeCategorie(d.categorie_id)} /></span>
+      <Pastille nom={d.cache_par ? 'cache' : iconeCategorie(d.categorie_id)} />
       <span><b>{d.nom}</b><small><Point espace={d.espace} />{details}</small>
         {v && <small>Voyage : {nomVoyage(v)}</small>}
         {d.cache_par && <small>Caché à {nomDe(autre(d.cache_par))}</small>}

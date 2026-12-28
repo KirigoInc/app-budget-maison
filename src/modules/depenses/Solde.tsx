@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { fermerFeuille, montrer } from '../../composants/feuilles';
-import { Icone } from '../../composants/icones';
+import { Icone, Pastille } from '../../composants/icones';
 import { GrandMontant } from '../../composants/montant';
 import { Feuille, Segment } from '../../composants/ui';
 import { euros, lireMontant, montantSaisi } from '../../noyau/argent';
@@ -46,7 +46,7 @@ function Regler() {
         <button class="pri">Enregistrer</button>
       </form>
       {passes.length > 0 && <div><h2 class="titre">Remboursements passés</h2>{passes.slice(0, 20).map((r) => (
-        <div class="row" key={r.id}><span class="ic"><Icone nom="revenu" /></span>
+        <div class="row" key={r.id}><Pastille nom="revenu" />
           <span><b>{nomDe(r.de)} à {nomDe(autre(r.de))}</b><small>{direJour(r.date)}</small></span><b class="n">{euros(r.montant)}</b>
           <button type="button" class="rond" aria-label={`Supprimer ce remboursement de ${euros(r.montant)}`} onClick={() => {
             const annuler = modifier([retirer('Reglements', r.id)]);

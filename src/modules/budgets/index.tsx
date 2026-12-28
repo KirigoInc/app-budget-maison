@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { fermerFeuille, montrer } from '../../composants/feuilles';
-import { Icone, ICONES_CATEGORIE } from '../../composants/icones';
+import { Icone, ICONES_CATEGORIE, Pastille, teinte } from '../../composants/icones';
 import { Barre, Champ, Feuille, Retour } from '../../composants/ui';
 import { euros, lireMontant, montantSaisi, somme } from '../../noyau/argent';
 import { annoncer, etat, modifier, nouvelId, poser } from '../../noyau/magasin';
@@ -14,14 +14,14 @@ export const nomCategorie = (id: string) => categorie(id)?.nom ?? 'Sans catégor
 export const iconeCategorie = (id: string) => categorie(id)?.icone || 'divers';
 
 /** Une ligne « catégorie, reste, barre » de l'accueil. */
-export function LigneBudget({ nom, depense, budget, vers }: { nom: string; depense: number; budget: number; vers: string }) {
+export function LigneBudget({ icone, nom, depense, budget, vers }: { icone: string; nom: string; depense: number; budget: number; vers: string }) {
   const depasse = budget > 0 && depense > budget;
   return (
-    <a class="cat" href={vers} style={{ textDecoration: 'none' }}>
+    <a class={'cat' + teinte(icone)} href={vers}><Pastille nom={icone} /><div>
       <span><b>{nom}</b><span class={'n' + (depasse ? ' over' : '')}>
         {!budget ? euros(depense) : depasse ? `dépassé de ${euros(depense - budget)}` : `reste ${euros(budget - depense)}`}</span></span>
       {budget > 0 && <Barre valeur={depense} max={budget} alerte={depasse} />}
-    </a>
+    </div></a>
   );
 }
 
@@ -35,19 +35,19 @@ function Categories() {
       <div class="head"><Retour vers={adresse('accueil')}>Accueil</Retour><h1>Catégories et budgets</h1>
         <p class="s">Le budget est mensuel et concerne les dépenses communes, hors voyages. Total : <b class="n">{euros(somme(actives, (c) => c.budget ?? 0))}</b></p></div>
       <section>
-        {actives.map((c, i) => (
+        <div class="bulle liste">{actives.map((c, i) => (
           <div class="row" key={c.id}>
-            <span class="ic"><Icone nom={c.icone} /></span>
+            <Pastille nom={c.icone} />
             <span><b>{c.nom}</b><small>{c.budget ? euros(c.budget) + ' par mois' : 'Sans budget'}</small></span>
             {i > 0 && <button class="rond" aria-label={`Monter ${c.nom}`} onClick={() => echanger(i, i - 1)}><Icone nom="haut" /></button>}
             <button class="sec" onClick={() => montrer(() => <FicheCategorie categorie={c} />)} aria-label={`Modifier ${c.nom}`}>Modifier</button>
           </div>
-        ))}
+        ))}</div>
         <button class="pri large" onClick={() => montrer(() => <FicheCategorie />)}>Ajouter une catégorie</button>
-        {archivees.length > 0 && <><h2>Archivées</h2>{archivees.map((c) => (
-          <div class="row" key={c.id}><span class="ic"><Icone nom={c.icone} /></span><span><b>{c.nom}</b></span>
+        {archivees.length > 0 && <><h2>Archivées</h2><div class="bulle liste">{archivees.map((c) => (
+          <div class="row" key={c.id}><Pastille nom={c.icone} /><span><b>{c.nom}</b></span>
             <button class="sec" onClick={() => modifier([poser('Categories', c.id, { archivee: false })])}>Rétablir</button></div>
-        ))}</>}
+        ))}</div></>}
       </section>
     </>
   );
