@@ -2,8 +2,8 @@ import { useState } from 'preact/hooks';
 import { ChampDirect } from '../../composants/direct';
 import { Dossier } from '../../composants/dossier';
 import { fermerFeuille, montrer } from '../../composants/feuilles';
-import { Icone } from '../../composants/icones';
-import { Barre, Case, Champ, Feuille, Retour, Segment } from '../../composants/ui';
+import { Pastille } from '../../composants/icones';
+import { Anneau, Barre, Case, Champ, Feuille, Retour, Segment } from '../../composants/ui';
 import { euros, eurosRonds, lireMontant, montantSaisi, somme } from '../../noyau/argent';
 import { annoncer, autre, etat, modifier, moi, nomDe, nouvelId, poser, retirer } from '../../noyau/magasin';
 import { adresse, aller } from '../../noyau/navigation';
@@ -37,7 +37,7 @@ function Divers({ suite }: { suite: string[] }) {
         {!etat.tables.Projets.length && <p>Aucun projet pour le moment.</p>}
         <button class="sec large" onClick={() => montrer(() => <CreerProjet />)}>Créer un projet</button>
         {orphelines.length > 0 && <><h2>Sans projet</h2><p class="s">Le projet de ces surprises a été supprimé.</p>
-          {orphelines.map((l) => <Ligne key={l.id} ligne={l} modele="cadeaux" nom="" />)}</>}
+          <div class="bulle liste">{orphelines.map((l) => <Ligne key={l.id} ligne={l} modele="cadeaux" nom="" />)}</div></>}
       </section>
     </>
   );
@@ -51,12 +51,12 @@ function DetailProjet({ projet: p }: { projet: Projet }) {
     <>
       <div class="hero"><Retour vers={adresse('divers')}>Divers</Retour>
         <ChampDirect classe="vn" etiquette="Nom du projet" placeholder="Nom du projet" valeur={p.nom} max={40} onChange={(nom) => nom.trim() && modifier([poser('Projets', p.id, { nom: nom.trim() })])} />
-        <p class="big n" style={{ marginTop: '12px' }}>{eurosRonds(paye)}</p><Barre valeur={paye} max={prevu} />
-        <small>{euros(prevu)} prévus. {paye > prevu ? `Dépassé de ${euros(paye - prevu)}` : `Reste ${euros(prevu - paye)}`}.</small></div>
+        <div class="bulle tete"><div><p class="big n">{eurosRonds(paye)}</p>
+        <small>{euros(prevu)} prévus. {paye > prevu ? `Dépassé de ${euros(paye - prevu)}` : `Reste ${euros(prevu - paye)}`}.</small></div><Anneau valeur={paye} max={prevu} alerte={paye > prevu} /></div></div>
       <section>
         {ETATS[p.modele].map(([e, , titre]) => {
           const l = lignes.filter((x) => (x.etat === 'offert' && p.modele === 'liste' ? 'achete' : x.etat) === e);
-          return l.length > 0 && <div key={e}><h2>{titre}</h2>{l.map((x) => <Ligne key={x.id} ligne={x} modele={p.modele} nom={p.nom} />)}</div>;
+          return l.length > 0 && <div key={e}><h2>{titre}</h2><div class="bulle liste">{l.map((x) => <Ligne key={x.id} ligne={x} modele={p.modele} nom={p.nom} />)}</div></div>;
         })}
         {!lignes.length && <p style={{ marginTop: '24px' }}>La liste est vide. Ajoute une première ligne.</p>}
         <button class="pri large" onClick={() => montrer(() => <FicheLigne projet={p} />)}>{p.modele === 'cadeaux' ? 'Ajouter un cadeau' : 'Ajouter une ligne'}</button>
@@ -71,7 +71,7 @@ function Ligne({ ligne: l, modele, nom }: { ligne: ProjetLigne; modele: Modele; 
   const cadeaux = modele === 'cadeaux';
   return (
     <button class="row" onClick={() => montrer(() => <FicheLigne projet={{ id: l.projet_id, modele, nom }} ligne={l} />)}>
-      <span class="ic"><Icone nom={l.cache_par ? 'cache' : cadeaux ? 'cadeaux' : 'liste'} /></span>
+      <Pastille nom={l.cache_par ? 'cache' : cadeaux ? 'cadeaux' : 'liste'} />
       <span><b>{(cadeaux ? l.pour_qui : l.quoi) || 'Sans nom'}</b>{cadeaux && l.quoi && <small>{l.quoi}</small>}{l.cache_par && <small>Caché à {nomDe(autre(l.cache_par))}</small>}</span>
       <span class="fin"><b class="n">{euros(paye || (l.prevu ?? 0))}</b><small class={paye > (l.prevu ?? 0) && l.prevu ? 'over' : ''}>{!paye ? 'prévus' : l.prevu ? euros(l.prevu) + ' prévus' : 'payés'}</small></span>
     </button>
@@ -174,6 +174,6 @@ function CreerProjet() {
 
 const DossierDivers = () => {
   const p = etat.tables.Projets;
-  return <Dossier vers={adresse('divers')} titre="Divers" nombre={p.length} detail={p.at(-1)?.nom ?? ''} />;
+  return <Dossier vers={adresse('divers')} icone="cadeaux" titre="Divers" nombre={p.length} detail={p.at(-1)?.nom ?? ''} />;
 };
 export const divers: Module = { id: 'divers', titre: 'Divers', icone: 'cadeaux', tables: ['Projets', 'Projet_lignes'], routes: { divers: Divers }, onglet: 'projets', carteProjets: DossierDivers };

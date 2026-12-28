@@ -32,6 +32,15 @@ export const ICONES_CATEGORIE: NomIcone[] = [
   'logement', 'courses', 'transport', 'loisirs', 'sante', 'cadeaux', 'repas', 'vetements', 'telephone', 'enfant', 'animal', 'divers',
 ];
 
+/** Couleur attribuée à une icône de catégorie, toujours la même d'un écran à l'autre. */
+export const teinte = (nom: string) => {
+  const i = ICONES_CATEGORIE.indexOf(nom as NomIcone);
+  return i < 0 ? '' : ' t' + (nom === 'divers' ? 6 : i % 6);
+};
+
 export const Icone = ({ nom }: { nom: string }) => (
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d={TRACES[nom as NomIcone] ?? TRACES.divers} /></svg>
 );
+
+/** Icône dans une bulle de couleur. */
+export const Pastille = ({ nom }: { nom: string }) => <span class={'ic' + teinte(nom)}><Icone nom={nom} /></span>;

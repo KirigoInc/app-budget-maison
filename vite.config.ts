@@ -33,7 +33,7 @@ export default defineConfig(({ mode }) => {
         workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'], cleanupOutdatedCaches: true },
         manifest: {
           name: 'Budget à deux', short_name: 'Budget', lang: 'fr', description: 'Dépenses communes et personnelles, à deux.',
-          display: 'standalone', orientation: 'portrait', start_url: base, scope: base, id: base, background_color: '#ffc62e', theme_color: '#ffc62e',
+          display: 'standalone', orientation: 'portrait', start_url: base, scope: base, id: base, background_color: '#eef0fb', theme_color: '#eef0fb',
           icons: [
             { src: 'icone-192.png', sizes: '192x192', type: 'image/png' }, { src: 'icone-512.png', sizes: '512x512', type: 'image/png' },
             { src: 'icone-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },

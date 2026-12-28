@@ -11,6 +11,8 @@ test('simule l’Italie : 1 960 €, soit 980 € chacun', async ({ connecte: pa
   await page.locator('.gen').getByLabel('Nom de la dépense prévue').nth(1).fill('Voiture');
   await page.locator('.gen .ln').nth(1).locator('input').nth(1).fill('350');
   await page.getByRole('button', { name: 'Ajouter une étape' }).click();
+  // La nouvelle étape prend le focus : l'attendre, sinon la saisie suivante peut lui arriver.
+  await expect(page.locator('.step').nth(1).getByLabel('Ville')).toBeFocused();
   for (const [i, ville, jours, nuit] of [[0, 'Rome', 1, '90'], [1, 'Florence', 1, '100']] as const) {
     const etape = page.locator('.step').nth(i);
     await etape.getByLabel('Ville').fill(ville);

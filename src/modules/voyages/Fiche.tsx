@@ -1,8 +1,8 @@
 import { useState } from 'preact/hooks';
 import { Calendrier } from '../../composants/calendrier';
 import { ChampDirect, Compteur, MontantDirect } from '../../composants/direct';
-import { Icone } from '../../composants/icones';
-import { Barre, Retour, Segment } from '../../composants/ui';
+import { Icone, Pastille, teinte } from '../../composants/icones';
+import { Anneau, Barre, Retour, Segment } from '../../composants/ui';
 import { euros, eurosRonds, somme } from '../../noyau/argent';
 import { net } from '../../noyau/calculs';
 import { dire, direJour, majuscule } from '../../noyau/dates';
@@ -11,7 +11,7 @@ import { annoncer, etat, modifier, nouvelId, poser, retirer } from '../../noyau/
 import { adresse, aller } from '../../noyau/navigation';
 import type { Etape, Voyage, VoyageLigne } from '../../noyau/types';
 import { ouvrirAjout } from '../accueil/Ajout';
-import { nomCategorie } from '../budgets';
+import { iconeCategorie, nomCategorie } from '../budgets';
 import { duVoyage } from '../depenses/donnees';
 import { LigneDepense } from '../depenses/Ligne';
 import { epargneDuVoyage, epargnerPour } from '../epargne/donnees';
@@ -37,9 +37,9 @@ export function FicheVoyage({ voyage: v }: { voyage: Voyage }) {
         <ChampDirect classe="vn" etiquette="Nom du voyage" placeholder="Nom du voyage" valeur={v.nom} max={40} onChange={(nom) => modifier([poser('Voyages', v.id, { nom: nom.trim() })])} />
         <p style={{ marginBottom: '12px' }}>{periode(t, v)}</p>
         <Segment etiquette="Vue du voyage" valeur={vue} options={[['prevu', 'Prévu'], ['reel', 'Dépensé']]} onChange={setVue} />
-        {vue === 'prevu' ? <><p class="big n">{eurosRonds(prevu)}</p><small>{euros(Math.round(prevu / 2))} chacun{jours > 0 && `, ${jours} jour${jours > 1 ? 's' : ''}`}</small><Parcours voyage={v} /></>
-          : <><p class="big n">{eurosRonds(reel)}</p><Barre valeur={reel} max={prevu} />
-            <small>{euros(prevu)} prévus. {etatDe(t, v) === 'fini' ? ecart(prevu, reel) : reel > prevu ? `Dépassé de ${euros(reel - prevu)}` : `Reste ${euros(prevu - reel)}`}.</small></>}
+        <div class="bulle">{vue === 'prevu' ? <><p class="big n">{eurosRonds(prevu)}</p><small>{euros(Math.round(prevu / 2))} chacun{jours > 0 && `, ${jours} jour${jours > 1 ? 's' : ''}`}</small><Parcours voyage={v} /></>
+          : <div class="tete"><div><p class="big n">{eurosRonds(reel)}</p>
+            <small>{euros(prevu)} prévus. {etatDe(t, v) === 'fini' ? ecart(prevu, reel) : reel > prevu ? `Dépassé de ${euros(reel - prevu)}` : `Reste ${euros(prevu - reel)}`}.</small></div><Anneau valeur={reel} max={prevu} alerte={reel > prevu} /></div>}</div>
       </div>
       {vue === 'prevu' ? <Prevu voyage={v} total={prevu} /> : <Reel voyage={v} />}
     </>
@@ -51,10 +51,10 @@ function Reel({ voyage: v }: { voyage: Voyage }) {
   const parCat = [...Map.groupBy(liste, (d) => d.categorie_id)].map(([id, l]) => ({ id, total: somme(l, (d) => net(etat.tables, d)) })).sort((a, b) => b.total - a.total);
   return (
     <section>
-      {parCat.length > 0 && <><h2>Par catégorie</h2>{parCat.map((c) => (
-        <div class="cat" key={c.id}><span><b>{nomCategorie(c.id)}</b><b class="n">{euros(c.total)}</b></span><Barre valeur={c.total} max={parCat[0]!.total} nue /></div>))}</>}
+      {parCat.length > 0 && <><h2>Par catégorie</h2><div class="bulle liste">{parCat.map((c) => (
+        <div class={'cat' + teinte(iconeCategorie(c.id))} key={c.id}><Pastille nom={iconeCategorie(c.id)} /><div><span><b>{nomCategorie(c.id)}</b><b class="n">{euros(c.total)}</b></span><Barre valeur={c.total} max={parCat[0]!.total} nue /></div></div>))}</div></>}
       <h2>Dépenses du voyage</h2>
-      {liste.map((d) => <div key={d.id}><small class="dv">{direJour(d.date)}</small><LigneDepense depense={d} dansVoyage /></div>)}
+      {liste.length > 0 && <div class="bulle liste">{liste.map((d) => <div key={d.id}><small class="dv">{direJour(d.date)}</small><LigneDepense depense={d} dansVoyage /></div>)}</div>}
       {!liste.length && <p class="s">Rien pour le moment. Une réservation payée à l’avance peut déjà être ajoutée ici.</p>}
       <button class="pri large" onClick={() => ouvrirAjout({ voyage_id: v.id })}>Ajouter une dépense à ce voyage</button>
     </section>
@@ -94,7 +94,7 @@ function Prevu({ voyage: v, total }: { voyage: Voyage; total: number }) {
         {majuscule(dire(v.depart, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</button>
       {calendrier && <Calendrier jour={v.depart} onChange={(depart) => { modifier([poser('Voyages', v.id, { depart })]); setCalendrier(false); setMois(moisAvant(depart)); }} />}
       <h2 class="top">Frais généraux <span class="n">{euros(totalFrais(t, v.id))}</span></h2>
-      <div class="gen">{frais.map((l) => <LignePrevue key={l.id} ligne={l} exemple="Assurance" autoFocus={l.id === neuf} />)}</div>
+      <div class={frais.length ? 'bulle gen' : 'gen'}>{frais.map((l) => <LignePrevue key={l.id} ligne={l} exemple="Assurance" autoFocus={l.id === neuf} />)}</div>
       <button class="sec" style={{ marginTop: '10px' }} onClick={() => creerLigne({ mode: 'fixe', ordre: ordreSuivant(frais) })}>Ajouter un frais</button>
       <h2>Étapes</h2>
       {etapes.map((e, i) => <BlocEtape key={e.id} etape={e} avant={etapes[i - 1]} apres={etapes[i + 1]} neuf={neuf} onLigne={creerLigne} />)}
@@ -102,7 +102,7 @@ function Prevu({ voyage: v, total }: { voyage: Voyage; total: number }) {
       {total > 0 && etatDe(t, v) === 'venir' && <>
         <h2>Épargner pour ce voyage</h2>
         {projet ? <a class="carte" href={adresse('epargne', projet.id)}><b>{projet.nom}</b><small>Ouvrir le projet d’épargne</small></a> : <>
-          <div class="top"><Compteur valeur={mois} unite="mois" max={60} etiquette="Durée d’épargne" onChange={setMois} />
+          <div class="bulle top"><Compteur valeur={mois} unite="mois" max={60} etiquette="Durée d’épargne" onChange={setMois} />
             <p style={{ textAlign: 'right' }}><b class="n">{euros(mensualite(total, mois))}</b><br /><small>par mois et par personne</small></p></div>
           <button class="pri large" onClick={() => {
             const { id, annuler } = epargnerPour(v.id, 'Voyage ' + nomVoyage(v), total, mensualite(total, mois));

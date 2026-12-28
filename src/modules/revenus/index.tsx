@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { fermerFeuille, montrer } from '../../composants/feuilles';
-import { Icone } from '../../composants/icones';
+import { Pastille } from '../../composants/icones';
 import { GrandMontant } from '../../composants/montant';
 import { Champ, Feuille, Point, Segment } from '../../composants/ui';
 import { euros, lireMontant, montantSaisi } from '../../noyau/argent';
@@ -19,7 +19,7 @@ export function LigneRevenu({ revenu: r }: { revenu: Revenu }) {
   const liee = r.depense_id && depense(r.depense_id);
   return (
     <button class="row" onClick={() => montrer(() => <Feuille titre="Modifier le revenu" onFermer={fermerFeuille}><FormulaireRevenu revenu={r} /></Feuille>)}>
-      <span class="ic"><Icone nom="revenu" /></span>
+      <Pastille nom="revenu" />
       <span><b>{r.nom || TYPES.find(([t]) => t === r.type)![1]}</b><small><Point espace={r.personne} />{dire(r.date, { day: 'numeric', month: 'long' })}{liee && ', relié à ' + liee.nom}</small></span>
       <b class="n">+ {euros(r.montant)}</b>
     </button>

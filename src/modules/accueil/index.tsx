@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { NavMois } from '../../composants/calendrier';
-import { Icone } from '../../composants/icones';
-import { Barre, Segment } from '../../composants/ui';
+import { Icone, Pastille } from '../../composants/icones';
+import { Anneau, Segment } from '../../composants/ui';
 import { euros, eurosRonds } from '../../noyau/argent';
 import { budgetDuMois, communDe, epargneDe, persoDe, resteDe, revenusDe } from '../../noyau/calculs';
 import { aujourdhui, moisDe } from '../../noyau/dates';
@@ -32,7 +32,7 @@ function Accueil({ suite }: { suite: string[] }) {
       {espace === 'commun' ? <Commun mois={mois} entete={entete} /> : <Perso personne={espace} mois={mois} entete={entete} />}
       <section>
         <h2 class="top">Dernières dépenses{dernieres.length > 0 && <a class="s" href={adresse('depenses', mois, espace)}>Tout voir</a>}</h2>
-        {dernieres.length ? dernieres.map((d) => <LigneDepense key={d.id} depense={d} />) : <p class="s">Aucune dépense ce mois-ci. Ajoute la première avec le bouton +.</p>}
+        {dernieres.length ? <div class="bulle liste">{dernieres.map((d) => <LigneDepense key={d.id} depense={d} />)}</div> : <p class="s">Aucune dépense ce mois-ci. Ajoute la première avec le bouton +.</p>}
       </section>
     </>
   );
@@ -42,19 +42,22 @@ function Commun({ mois, entete }: { mois: string; entete: preact.JSX.Element }) 
   const b = budgetDuMois(etat.tables, mois);
   return (
     <>
-      <div class="hero commun">{entete}
-        {b.budget ? <>
+      <div class="hero commun">{entete}<div class="bulle tete">
+        {b.budget ? <><div>
           <p>{b.depense > b.budget ? 'Budget dépassé de' : 'Reste à dépenser ensemble'}</p>
-          <p class="big n">{eurosRonds(Math.abs(b.budget - b.depense))}</p><Barre valeur={b.depense} max={b.budget} />
-          <small>{euros(b.depense)} dépensés sur {euros(b.budget)}{b.voyages > 0 && ', hors voyages'}</small>
-        </> : <><p>Dépensé ensemble</p><p class="big n">{eurosRonds(b.depense)}</p><small>{b.voyages > 0 ? 'Hors voyages. ' : ''}Fixe des budgets pour voir ce qu’il reste.</small></>}
-      </div>
+          <p class="big n">{eurosRonds(Math.abs(b.budget - b.depense))}</p>
+          <small>{euros(b.depense)} dépensés sur {euros(b.budget)}{b.voyages > 0 && ', hors voyages'}</small></div>
+          <Anneau valeur={b.depense} max={b.budget} alerte={b.depense > b.budget} />
+        </> : <div><p>Dépensé ensemble</p><p class="big n">{eurosRonds(b.depense)}</p><small>{b.voyages > 0 ? 'Hors voyages. ' : ''}Fixe des budgets pour voir ce qu’il reste.</small></div>}
+      </div></div>
       <section>
         {MODULES.map((m) => m.carteAccueil && <m.carteAccueil key={m.id} />)}
         <h2 class="top">{b.budget ? 'Budget par catégorie' : 'Par catégorie'}<a class="s" href={adresse('categories')}>Modifier</a></h2>
-        {b.categories.map((c) => <LigneBudget key={c.categorie.id} nom={c.categorie.nom} depense={c.depense} budget={c.budget} vers={adresse('depenses', mois, 'commun', c.categorie.id)} />)}
-        {b.sansCategorie > 0 && <LigneBudget nom="Sans catégorie" depense={b.sansCategorie} budget={0} vers={adresse('depenses', mois, 'commun')} />}
-        {b.voyages > 0 && <a class="cat" href={adresse('voyages')} style={{ textDecoration: 'none' }}><span><b>Voyages</b><b class="n">{euros(b.voyages)}</b></span><small>Hors budgets du mois</small></a>}
+        <div class="bulle liste">
+        {b.categories.map((c) => <LigneBudget key={c.categorie.id} icone={c.categorie.icone} nom={c.categorie.nom} depense={c.depense} budget={c.budget} vers={adresse('depenses', mois, 'commun', c.categorie.id)} />)}
+        {b.sansCategorie > 0 && <LigneBudget icone="divers" nom="Sans catégorie" depense={b.sansCategorie} budget={0} vers={adresse('depenses', mois, 'commun')} />}
+        {b.voyages > 0 && <a class="cat" href={adresse('voyages')}><Pastille nom="carte" /><div><span><b>Voyages</b><b class="n">{euros(b.voyages)}</b></span><small>Hors budgets du mois</small></div></a>}
+        </div>
       </section>
     </>
   );
@@ -68,17 +71,17 @@ function Perso({ personne: p, mois, entete }: { personne: Personne; mois: string
   const recus = revenusDuMois(p, mois);
   return (
     <>
-      <div class={'hero ' + p}>{entete}
-        {revenus ? <><p>Il reste à {nomDe(p)}</p><p class="big n">{eurosRonds(reste)}</p><Barre valeur={sorties} max={revenus} /></>
-          : <><p>Sorties du mois</p><p class="big n">{eurosRonds(sorties)}</p><small>Ajoute un revenu pour voir ce qu’il reste.</small></>}
+      <div class={'hero ' + p}>{entete}<div class="bulle"><div class="tete">
+        {revenus ? <><div><p>Il reste à {nomDe(p)}</p><p class="big n">{eurosRonds(reste)}</p><small>{euros(sorties)} sortis sur {euros(revenus)}</small></div><Anneau valeur={sorties} max={revenus} alerte={reste < 0} /></>
+          : <div><p>Sorties du mois</p><p class="big n">{eurosRonds(sorties)}</p><small>Ajoute un revenu pour voir ce qu’il reste.</small></div>}</div>
         <div class="lines">
           <div><span>Revenus</span><b class="n">{euros(revenus)}</b></div>
           <div><span>Dépenses perso</span><b class="n">− {euros(perso)}</b></div>
           <div><span>Sa part du commun</span><b class="n">− {euros(commun)}</b></div>
           {epargne > 0 && <div><span>Mis de côté</span><b class="n">− {euros(epargne)}</b></div>}
         </div>
-      </div>
-      <section><h2>Revenus</h2>{recus.length ? recus.map((r) => <LigneRevenu key={r.id} revenu={r} />) : <p class="s">Aucun revenu ce mois-ci.</p>}</section>
+      </div></div>
+      <section><h2>Revenus</h2>{recus.length ? <div class="bulle liste">{recus.map((r) => <LigneRevenu key={r.id} revenu={r} />)}</div> : <p class="s">Aucun revenu ce mois-ci.</p>}</section>
     </>
   );
 }

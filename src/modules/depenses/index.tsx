@@ -45,7 +45,7 @@ function Depenses({ suite }: { suite: string[] }) {
           <div class="top" style={{ marginTop: '12px' }}><span class="s">Classer par</span>
             <div style={{ width: '210px' }}><Segment etiquette="Classer par" valeur={tri} options={[['date', 'Date'], ['cat', 'Catégorie']]} onChange={setTri} /></div></div>
           {groupes.map(([titre, l]) => <div key={titre}><h2 class="top">{titre}{tri === 'cat' && <span class="n">{euros(total(l))}</span>}</h2>
-            {l.map((d) => <LigneDepense key={d.id} depense={d} />)}</div>)}
+            <div class="bulle liste">{l.map((d) => <LigneDepense key={d.id} depense={d} />)}</div></div>)}
         </> : <p style={{ marginTop: '28px' }}>Aucune dépense ici. Ajoute-en une avec le bouton +.</p>}
       </section>
     </>

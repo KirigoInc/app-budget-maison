@@ -2,8 +2,8 @@ import { useState } from 'preact/hooks';
 import { Calendrier } from '../../composants/calendrier';
 import { Dossier } from '../../composants/dossier';
 import { fermerFeuille, montrer } from '../../composants/feuilles';
-import { Icone } from '../../composants/icones';
-import { Champ, Feuille, Retour } from '../../composants/ui';
+import { Pastille } from '../../composants/icones';
+import { Anneau, Champ, Feuille, Retour } from '../../composants/ui';
 import { euros, eurosRonds } from '../../noyau/argent';
 import { ajouterJours, aujourdhui } from '../../noyau/dates';
 import { etat, modifier, nouvelId, poser } from '../../noyau/magasin';
@@ -21,8 +21,8 @@ function Carte({ voyage: v }: { voyage: Voyage }) {
   return (
     <a class="trip" href={adresse('voyages', v.id)}>
       <b style={{ fontSize: '24px' }}>{nomVoyage(v)}</b><br /><small>{periode(t, v)}</small><Parcours voyage={v} />
-      <p style={{ marginTop: '14px', fontSize: '28px', fontWeight: 800 }} class="n">{eurosRonds(enCours ? reel : prevu)}</p>
-      <small>{enCours ? `dépensés sur ${euros(prevu)} prévus` : 'prévus' + (reel ? `, dont ${euros(reel)} déjà payés` : '')}</small>
+      <div class="tete"><div><p style={{ fontSize: '28px', fontWeight: 800 }} class="n">{eurosRonds(enCours ? reel : prevu)}</p>
+      <small>{enCours ? `dépensés sur ${euros(prevu)} prévus` : 'prévus' + (reel ? `, dont ${euros(reel)} déjà payés` : '')}</small></div>{enCours && <Anneau valeur={reel} max={prevu} alerte={reel > prevu} />}</div>
     </a>
   );
 }
@@ -41,11 +41,11 @@ function Voyages({ suite }: { suite: string[] }) {
         {venir.map((v) => <Carte key={v.id} voyage={v} />)}
         {!venir.length && <p class="s">Aucun voyage prévu.</p>}
         <button class="sec large" onClick={() => montrer(() => <Preparer />)}>Préparer un voyage</button>
-        {finis.length > 0 && <><h2>Voyages passés</h2>{finis.map((v) => {
+        {finis.length > 0 && <><h2>Voyages passés</h2><div class="bulle liste">{finis.map((v) => {
           const [prevu, reel] = [totalPrevu(t, v.id), totalReel(t, v.id)];
-          return <a class="row" key={v.id} href={adresse('voyages', v.id)} style={{ textDecoration: 'none' }}><span class="ic"><Icone nom="carte" /></span>
+          return <a class="row" key={v.id} href={adresse('voyages', v.id)}><Pastille nom="carte" />
             <span><b>{nomVoyage(v)}</b><small>{periode(t, v)}</small>{prevu > 0 && <small class={reel > prevu ? 'over' : ''}>{ecart(prevu, reel)}</small>}</span><b class="n">{euros(reel)}</b></a>;
-        })}</>}
+        })}</div></>}
       </section>
     </>
   );
@@ -79,7 +79,7 @@ function DossierVoyages() {
   const t = etat.tables;
   const cours = voyagesPar(t, 'cours')[0];
   const venir = voyagesPar(t, 'venir')[0];
-  return <Dossier vers={adresse('voyages')} titre="Voyages" nombre={t.Voyages.length} detail={cours ? nomVoyage(cours) + ' en cours' : venir ? 'Prochain : ' + nomVoyage(venir) : ''} />;
+  return <Dossier vers={adresse('voyages')} icone="carte" titre="Voyages" nombre={t.Voyages.length} detail={cours ? nomVoyage(cours) + ' en cours' : venir ? 'Prochain : ' + nomVoyage(venir) : ''} />;
 }
 
 export const voyages: Module = {
