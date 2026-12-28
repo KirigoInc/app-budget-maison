@@ -14,9 +14,11 @@ Les menus de Google et de GitHub changent parfois de nom. Les libellés anglais 
    - N'ajoute pas de logo : il déclencherait une procédure de validation inutile ici.
 3. Dans **Audience**, clique sur **Publier l'application** (Publish app) et confirme. Sinon, seuls les comptes déclarés comme testeurs peuvent se connecter.
 4. Dans **Clients**, clique sur **Créer un client** (Create client), type **Application Web** (Web application).
-   - Origine JavaScript autorisée : `https://charronmorgan-inc.github.io`
-   - URI de redirection autorisé : `https://charronmorgan-inc.github.io/app-budget-maison/` (avec la barre oblique à la fin, tout en minuscules)
+   - Origine JavaScript autorisée : `https://kirigoinc.github.io`
+   - URI de redirection autorisé : `https://kirigoinc.github.io/app-budget-maison/` (avec la barre oblique à la fin, tout en minuscules)
 5. Copie l'**ID client**, qui se termine par `.apps.googleusercontent.com`. Le code secret affiché à côté ne sert pas : ne le copie nulle part.
+
+Ces adresses dépendent du nom du compte GitHub. S'il change, rouvre le client dans **Clients**, remplace l'origine et l'URI de redirection, puis enregistre : l'ID client reste le même.
 
 Google annonce de 5 minutes à quelques heures avant qu'un changement d'adresse soit pris en compte.
 
@@ -53,7 +55,7 @@ L'autorisation porte sur tous les classeurs du compte, car Google n'offre pas d'
    - `VITE_API_URL` : l'adresse `/exec` de l'étape 2
    - `VITE_GOOGLE_CLIENT_ID` : l'ID client de l'étape 1
 4. Onglet **Actions > Vérifier et publier > Run workflow**, branche `main`.
-5. Quand les deux étapes sont vertes, ouvre https://charronmorgan-inc.github.io/app-budget-maison/ et connecte-toi depuis l'ordinateur pour un premier essai.
+5. Quand les deux étapes sont vertes, ouvre https://kirigoinc.github.io/app-budget-maison/ et connecte-toi depuis l'ordinateur pour un premier essai.
 
 Ensuite, chaque modification fusionnée dans `main` est vérifiée puis publiée toute seule.
 
