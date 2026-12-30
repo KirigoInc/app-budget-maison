@@ -2,13 +2,12 @@ import { useState } from 'preact/hooks';
 import { fermerFeuille, montrer } from '../../composants/feuilles';
 import { Icone, Pastille } from '../../composants/icones';
 import { GrandMontant } from '../../composants/montant';
-import { Feuille, Segment } from '../../composants/ui';
+import { Barre, Feuille, Segment } from '../../composants/ui';
 import { euros, lireMontant, montantSaisi } from '../../noyau/argent';
 import { detailSolde, parDate, solde } from '../../noyau/calculs';
-import { aujourdhui, direJour } from '../../noyau/dates';
+import { aujourdhui, dire, direJour } from '../../noyau/dates';
 import { iconeCategorie } from '../budgets';
 import { annoncer, autre, etat, modifier, nomDe, nouvelId, poser, retirer } from '../../noyau/magasin';
-import type { ComponentChildren } from 'preact';
 import type { Personne } from '../../noyau/types';
 
 /** Bloc « qui doit combien » de l'accueil commun. */
@@ -27,44 +26,40 @@ export function CarteSolde() {
   );
 }
 
-const signe = (c: number) => (c < 0 ? '− ' : c > 0 ? '+ ' : '') + euros(Math.abs(c));
+const PERSONNES: Personne[] = ['A', 'B'];
+const LIGNES_VISIBLES = 15;
 
-/** Le calcul du solde, ligne par ligne. */
+/** Le calcul du solde : ce que chacun a avancé, puis le détail avec une colonne par personne. */
 function Equilibre() {
-  const { crediteur, debiteur, total, avance, recu, reglements } = detailSolde(etat.tables);
-  const [c, d] = [nomDe(crediteur), nomDe(debiteur)];
-  const depenses = (g: typeof avance) => g.lignes.map(({ depense: x, effet }) => (
-    <LigneEffet key={x.id} icone={iconeCategorie(x.categorie_id)} nom={x.nom} detail={`${direJour(x.date)}, sur\u00a0${euros(x.montant)}`} effet={effet} />));
+  const [tout, setTout] = useState(false);
+  const detail = detailSolde(etat.tables);
+  const { lignes, A, B } = detail;
+  const ecart = Math.abs(A - B);
+  const doit: Personne = A > B ? 'B' : 'A';
+  const annee = aujourdhui().slice(0, 4);
+  const jour = (d: string) => dire(d, { day: 'numeric', month: 'short', ...(d.startsWith(annee) ? {} : { year: 'numeric' }) });
+  // La liste grandit avec les mois : les plus récentes d'abord, le reste se déplie.
+  const visibles = tout ? lignes : lignes.slice(0, LIGNES_VISIBLES);
   return (
     <Feuille titre="Équilibre" onFermer={fermerFeuille}>
-      <div class="encart lines">
-        <div><span>Payé par {c}, part de {d}</span><b class="n">{signe(avance.total)}</b></div>
-        <div><span>Payé par {d}, part de {c}</span><b class="n">{signe(recu.total)}</b></div>
-        {reglements.lignes.length > 0 && <div><span>Remboursements</span><b class="n">{signe(reglements.total)}</b></div>}
-        <div class="total"><b>{total ? `${d} doit à ${c}` : 'Vous êtes quittes'}</b><b class="n">{euros(total)}</b></div>
-      </div>
-      <Groupe titre={`Payé par ${c}`} aide={`Part de ${d}, à ajouter`}>{depenses(avance)}</Groupe>
-      <Groupe titre={`Payé par ${d}`} aide={`Part de ${c}, à déduire`}>{depenses(recu)}</Groupe>
-      <Groupe titre="Remboursements">{reglements.lignes.map(({ reglement: r, effet }) => (
-        <LigneEffet key={r.id} icone="revenu" nom={`${nomDe(r.de)} à ${nomDe(autre(r.de))}`} detail={direJour(r.date)} effet={effet} />))}</Groupe>
+      <div class="ecart"><p>{ecart ? `${nomDe(doit)} doit à ${nomDe(autre(doit))}` : 'Vous êtes quittes'}</p><p class="big n">{euros(ecart)}</p></div>
+      {lignes.length === 0 ? <p class="s">Aucune dépense commune pour l’instant.</p> : <>
+        <div class="encart">
+          {PERSONNES.map((p) => <div key={p} class={'avance p-' + p}>
+            <p class="top"><span>{nomDe(p)} a avancé pour {nomDe(autre(p))}</span><b class="n">{euros(detail[p])}</b></p>
+            <Barre valeur={detail[p]} max={Math.max(A, B)} /></div>)}
+          <p class="calcul">{euros(Math.max(A, B))} − {euros(Math.min(A, B))} = <b class="n">{euros(ecart)}</b></p>
+        </div>
+        <table class="avances">
+          <thead><tr><th scope="col">Qui a avancé</th>{PERSONNES.map((p) => <th scope="col" key={p}>{nomDe(p)}</th>)}</tr></thead>
+          <tbody>{visibles.map((l) => <tr key={l.id}>
+            <th scope="row"><div><Pastille nom={l.depense ? iconeCategorie(l.depense.categorie_id) : 'revenu'} />
+              <span><b>{l.depense?.nom ?? 'Remboursement'}</b><small>{jour(l.date)}{l.depense && <>, <span class="n">sur {euros(l.depense.montant)}</span></>}</small></span></div></th>
+            {PERSONNES.map((p) => <td key={p}>{l.par === p && <b class={'n p-' + p}>{euros(l.avance)}</b>}</td>)}</tr>)}
+            {visibles.length < lignes.length && <tr><td colSpan={3}><button type="button" class="sec large" onClick={() => setTout(true)}>Voir les {lignes.length} lignes</button></td></tr>}</tbody>
+          <tfoot><tr><th scope="row">Total</th>{PERSONNES.map((p) => <td key={p}><b class="n">{euros(detail[p])}</b></td>)}</tr></tfoot>
+        </table></>}
     </Feuille>
-  );
-}
-
-const LigneEffet = ({ icone, nom, detail, effet }: { icone: string; nom: string; detail: string; effet: number }) => (
-  <div class="row"><Pastille nom={icone} /><span><b>{nom}</b><small>{detail}</small></span><b class="n">{signe(effet)}</b></div>
-);
-
-/** Les plus récentes d'abord ; le reste se déplie, car la liste grandit avec les mois. */
-function Groupe({ titre, aide, children }: { titre: string; aide?: string; children: ComponentChildren[] }) {
-  const [tout, setTout] = useState(false);
-  if (!children.length) return null;
-  const visibles = tout ? children : children.slice(0, 10);
-  return (
-    <div><h2 class="titre">{titre}</h2>{aide && <p class="s">{aide}</p>}
-      {visibles}
-      {visibles.length < children.length && <button type="button" class="sec large" onClick={() => setTout(true)}>Voir les {children.length} lignes</button>}
-    </div>
   );
 }
 

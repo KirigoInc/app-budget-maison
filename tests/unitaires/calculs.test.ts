@@ -52,18 +52,14 @@ describe('valeurs de contrôle de la spécification', () => {
   });
   it('solde', () => { expect(solde(t)).toBe(55082); });
   it('explique le solde, quel que soit le sens', () => {
-    const verifier = (x: typeof t) => {
+    const avec = (montant: number) => ({ ...t, Reglements: [...t.Reglements, { id: 's2', rev: 1, date: '2026-12-27', de: 'B' as const, montant }] });
+    for (const x of [t, avec(60000), avec(55082), tablesVides()]) {
       const d = detailSolde(x);
-      expect(d.avance.total + d.recu.total + d.reglements.total).toBe(d.total);
-      expect(d.crediteur === 'A' ? d.total : -d.total).toBe(solde(x));
-      return d;
-    };
-    expect(verifier(t)).toMatchObject({ crediteur: 'A', debiteur: 'B', total: 55082 });
-    const inverse = verifier({ ...t, Reglements: [...t.Reglements, { id: 's2', rev: 1, date: '2026-12-27', de: 'B', montant: 60000 }] });
-    expect(inverse).toMatchObject({ crediteur: 'B', debiteur: 'A', total: 4918 });
-    expect(inverse.reglements.lignes[0]!.effet).toBe(60000);
-    expect(verifier({ ...t, Reglements: [...t.Reglements, { id: 's2', rev: 1, date: '2026-12-27', de: 'B', montant: 55082 }] }).total).toBe(0);
-    expect(verifier(tablesVides()).avance.lignes).toEqual([]);
+      expect(d.A - d.B).toBe(solde(x));
+      expect(d.lignes.reduce((s, l) => s + (l.par === 'A' ? l.avance : -l.avance), 0)).toBe(solde(x));
+    }
+    expect(detailSolde(avec(60000)).lignes[0]).toMatchObject({ id: 's2', par: 'B', avance: 60000, depense: null });
+    expect(detailSolde(t).lignes.find((l) => l.id === 'd14')).toMatchObject({ par: 'A', avance: 7700 });
   });
   it('un remboursement relié réduit la dépense sans compter comme revenu', () => {
     expect(net(t, t.Depenses.find((d) => d.id === 'd8')!)).toBe(0);
