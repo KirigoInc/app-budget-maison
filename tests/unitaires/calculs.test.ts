@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { euros, lireMontant, montantSaisi } from '../../src/noyau/argent';
-import { bilanDuMois, budgetDuMois, communDe, moitie, net, parDate, resteDe, revenusDe, solde } from '../../src/noyau/calculs';
+import { bilanDuMois, budgetDuMois, communDe, detailSolde, moitie, net, parDate, resteDe, revenusDe, solde } from '../../src/noyau/calculs';
 import { ajouterJours, ajouterMois, aujourdhui, deMois, direJour, joursDuMois, rangSemaine } from '../../src/noyau/dates';
 import { rejouer } from '../../src/noyau/rejeu';
 import { prochainLot } from '../../src/noyau/magasin';
@@ -51,6 +51,20 @@ describe('valeurs de contrôle de la spécification', () => {
     expect(b.voyages).toBe(11600);
   });
   it('solde', () => { expect(solde(t)).toBe(55082); });
+  it('explique le solde, quel que soit le sens', () => {
+    const verifier = (x: typeof t) => {
+      const d = detailSolde(x);
+      expect(d.avance.total + d.recu.total + d.reglements.total).toBe(d.total);
+      expect(d.crediteur === 'A' ? d.total : -d.total).toBe(solde(x));
+      return d;
+    };
+    expect(verifier(t)).toMatchObject({ crediteur: 'A', debiteur: 'B', total: 55082 });
+    const inverse = verifier({ ...t, Reglements: [...t.Reglements, { id: 's2', rev: 1, date: '2026-12-27', de: 'B', montant: 60000 }] });
+    expect(inverse).toMatchObject({ crediteur: 'B', debiteur: 'A', total: 4918 });
+    expect(inverse.reglements.lignes[0]!.effet).toBe(60000);
+    expect(verifier({ ...t, Reglements: [...t.Reglements, { id: 's2', rev: 1, date: '2026-12-27', de: 'B', montant: 55082 }] }).total).toBe(0);
+    expect(verifier(tablesVides()).avance.lignes).toEqual([]);
+  });
   it('un remboursement relié réduit la dépense sans compter comme revenu', () => {
     expect(net(t, t.Depenses.find((d) => d.id === 'd8')!)).toBe(0);
     expect(revenusDe(t, 'A', mois)).toBe(215000);

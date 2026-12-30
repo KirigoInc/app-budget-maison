@@ -14,6 +14,18 @@ test('retrouve les valeurs de contrôle', async ({ rempli: page }) => {
   await expect(page.locator('.hero.A .lines')).toContainText(/Revenus2\s150\s€/);
 });
 
+test('détaille le calcul de l’équilibre', async ({ rempli: page }) => {
+  await page.getByRole('button', { name: 'Équilibre' }).click();
+  await expect(feuille(page).locator('.total')).toContainText(/Bob doit à Alice550,82\s€/);
+  // Cadeaux des familles : 187 €, dont 110 € pour Alice. Bob en doit donc 77.
+  await expect(feuille(page).locator('.row', { hasText: 'Cadeaux des familles' })).toContainText(/sur\s187\s€\+ 77\s€/);
+  await expect(feuille(page).locator('.row', { hasText: 'Électricité' })).toContainText(/− 42\s€/);
+  await expect(feuille(page).getByText('Cinéma')).toBeVisible();
+  await expect(feuille(page).getByText('Cadeau pour Bob')).toHaveCount(0);
+  await feuille(page).getByRole('button', { name: 'Fermer' }).click();
+  await expect(feuille(page)).toHaveCount(0);
+});
+
 test('ajoute une dépense en quelques gestes, visible sur l’autre téléphone', async ({ connecte: page, browser, google, baseURL }) => {
   await ajouter(page);
   await feuille(page).getByLabel('Nom', { exact: true }).fill('Boulangerie');

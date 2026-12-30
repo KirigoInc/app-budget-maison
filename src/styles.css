@@ -39,7 +39,7 @@ section{padding:0 16px}
 .bar{height:10px;border-radius:5px;background:var(--piste);overflow:hidden}.bar.nue{background:none}
 .bar i{display:block;height:100%;border-radius:5px;background:var(--teinte,var(--accent))}.bar.alerte i{background:var(--warn)}
 .owe{--creux:var(--soft);display:flex;align-items:center;gap:12px;background:var(--carte);border-radius:22px;padding:14px 14px 14px 18px;margin-top:14px;box-shadow:var(--ombre)}
-.owe p{flex:1}.owe b{font-size:18px}
+.owe{flex-wrap:wrap}.owe p{flex:1 0 auto;max-width:100%}.boutons{display:flex;gap:8px}.boutons button{padding:0 16px}.owe b{font-size:18px}
 .pri,.sec{font-weight:700;padding:0 20px}.pri{background:var(--accent);color:var(--sur-accent)}.sec{background:var(--creux)}
 .lien{display:grid;place-items:center;min-height:44px;border-radius:22px;text-decoration:none}
 .large{width:100%;margin-top:12px;min-height:48px;border-radius:24px}.danger{color:var(--warn);font-weight:700}
@@ -56,6 +56,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke
 .cat>div>span{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 10px;margin-bottom:5px}.cat b{font-weight:700}
 .over{color:var(--warn);font-weight:700}
 .lines{display:grid;gap:8px}.lines div{display:flex;justify-content:space-between;gap:12px}
+.lines .n{flex:none}.lines .total{padding-top:10px;border-top:1px solid var(--bord)}
 .tete+.lines{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{background:var(--creux);font-weight:500;padding:0 16px}

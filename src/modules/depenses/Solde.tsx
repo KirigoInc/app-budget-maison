@@ -4,9 +4,11 @@ import { Icone, Pastille } from '../../composants/icones';
 import { GrandMontant } from '../../composants/montant';
 import { Feuille, Segment } from '../../composants/ui';
 import { euros, lireMontant, montantSaisi } from '../../noyau/argent';
-import { parDate, solde } from '../../noyau/calculs';
+import { detailSolde, parDate, solde } from '../../noyau/calculs';
 import { aujourdhui, direJour } from '../../noyau/dates';
+import { iconeCategorie } from '../budgets';
 import { annoncer, autre, etat, modifier, nomDe, nouvelId, poser, retirer } from '../../noyau/magasin';
+import type { ComponentChildren } from 'preact';
 import type { Personne } from '../../noyau/types';
 
 /** Bloc « qui doit combien » de l'accueil commun. */
@@ -17,7 +19,51 @@ export function CarteSolde() {
     <div class="owe">
       <p>{s === 0 ? <><b>Vous êtes quittes</b><br /><small>Rien à se rembourser</small></>
         : <><b class="n">{euros(Math.abs(s))}</b><br /><small>{nomDe(doit)} doit à {nomDe(autre(doit))}</small></>}</p>
-      <button class={s ? 'pri' : 'sec'} onClick={() => montrer(() => <Regler />)}>{s ? 'Régler' : 'Historique'}</button>
+      <div class="boutons">
+        <button class="sec" onClick={() => montrer(() => <Equilibre />)}>Équilibre</button>
+        <button class={s ? 'pri' : 'sec'} onClick={() => montrer(() => <Regler />)}>{s ? 'Régler' : 'Historique'}</button>
+      </div>
+    </div>
+  );
+}
+
+const signe = (c: number) => (c < 0 ? '− ' : c > 0 ? '+ ' : '') + euros(Math.abs(c));
+
+/** Le calcul du solde, ligne par ligne. */
+function Equilibre() {
+  const { crediteur, debiteur, total, avance, recu, reglements } = detailSolde(etat.tables);
+  const [c, d] = [nomDe(crediteur), nomDe(debiteur)];
+  const depenses = (g: typeof avance) => g.lignes.map(({ depense: x, effet }) => (
+    <LigneEffet key={x.id} icone={iconeCategorie(x.categorie_id)} nom={x.nom} detail={`${direJour(x.date)}, sur\u00a0${euros(x.montant)}`} effet={effet} />));
+  return (
+    <Feuille titre="Équilibre" onFermer={fermerFeuille}>
+      <div class="encart lines">
+        <div><span>Payé par {c}, part de {d}</span><b class="n">{signe(avance.total)}</b></div>
+        <div><span>Payé par {d}, part de {c}</span><b class="n">{signe(recu.total)}</b></div>
+        {reglements.lignes.length > 0 && <div><span>Remboursements</span><b class="n">{signe(reglements.total)}</b></div>}
+        <div class="total"><b>{total ? `${d} doit à ${c}` : 'Vous êtes quittes'}</b><b class="n">{euros(total)}</b></div>
+      </div>
+      <Groupe titre={`Payé par ${c}`} aide={`Part de ${d}, à ajouter`}>{depenses(avance)}</Groupe>
+      <Groupe titre={`Payé par ${d}`} aide={`Part de ${c}, à déduire`}>{depenses(recu)}</Groupe>
+      <Groupe titre="Remboursements">{reglements.lignes.map(({ reglement: r, effet }) => (
+        <LigneEffet key={r.id} icone="revenu" nom={`${nomDe(r.de)} à ${nomDe(autre(r.de))}`} detail={direJour(r.date)} effet={effet} />))}</Groupe>
+    </Feuille>
+  );
+}
+
+const LigneEffet = ({ icone, nom, detail, effet }: { icone: string; nom: string; detail: string; effet: number }) => (
+  <div class="row"><Pastille nom={icone} /><span><b>{nom}</b><small>{detail}</small></span><b class="n">{signe(effet)}</b></div>
+);
+
+/** Les plus récentes d'abord ; le reste se déplie, car la liste grandit avec les mois. */
+function Groupe({ titre, aide, children }: { titre: string; aide?: string; children: ComponentChildren[] }) {
+  const [tout, setTout] = useState(false);
+  if (!children.length) return null;
+  const visibles = tout ? children : children.slice(0, 10);
+  return (
+    <div><h2 class="titre">{titre}</h2>{aide && <p class="s">{aide}</p>}
+      {visibles}
+      {visibles.length < children.length && <button type="button" class="sec large" onClick={() => setTout(true)}>Voir les {children.length} lignes</button>}
     </div>
   );
 }

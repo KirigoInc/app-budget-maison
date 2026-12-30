@@ -33,6 +33,26 @@ export const solde = (t: Tables) =>
   somme(t.Depenses.filter((d) => d.espace === 'commun'), (d) => (d.paye_par === 'A' ? d.montant : 0) - (d.part_a ?? 0))
   + somme(t.Reglements, (r) => (r.de === 'A' ? r.montant : -r.montant));
 
+/** Le solde expliqué, vu par la personne à qui l'on doit : un effet positif augmente ce qui lui est dû. */
+export function detailSolde(t: Tables) {
+  const total = solde(t);
+  const crediteur: Personne = total >= 0 ? 'A' : 'B';
+  const debiteur: Personne = total >= 0 ? 'B' : 'A';
+  const payeesPar = (p: Personne, pourQui: Personne, signe: 1 | -1) => {
+    // Comme dans `solde`, une dépense sans payeur compte comme payée par B.
+    const lignes = parDate(t.Depenses.filter((d) => d.espace === 'commun' && (d.paye_par === 'A' ? 'A' : 'B') === p))
+      .map((depense) => ({ depense, effet: signe * partDe(depense, pourQui) })).filter((l) => l.effet !== 0);
+    return { lignes, total: somme(lignes, (l) => l.effet) };
+  };
+  const reglements = parDate(t.Reglements).map((reglement) => ({ reglement, effet: reglement.de === crediteur ? reglement.montant : -reglement.montant }));
+  return {
+    crediteur, debiteur, total: Math.abs(total),
+    avance: payeesPar(crediteur, debiteur, 1),
+    recu: payeesPar(debiteur, crediteur, -1),
+    reglements: { lignes: reglements, total: somme(reglements, (l) => l.effet) },
+  };
+}
+
 /** Dépenses communes hors voyages, à comparer aux budgets. */
 export function budgetDuMois(t: Tables, mois: string) {
   const communes = depensesDe(t, mois, 'commun');
