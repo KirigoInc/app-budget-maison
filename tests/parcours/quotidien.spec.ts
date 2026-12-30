@@ -14,6 +14,21 @@ test('retrouve les valeurs de contrôle', async ({ rempli: page }) => {
   await expect(page.locator('.hero.A .lines')).toContainText(/Revenus2\s150\s€/);
 });
 
+test('détaille le calcul de l’équilibre', async ({ rempli: page }) => {
+  await page.getByRole('button', { name: 'Équilibre' }).click();
+  await expect(feuille(page).locator('.ecart')).toContainText(/Bob doit à Alice550,82\s€/);
+  const cases = (nom: string) => feuille(page).getByRole('row', { name: nom }).getByRole('cell');
+  // Cadeaux des familles : 187 €, dont 110 € pour Alice. Elle a donc avancé 77 € pour Bob.
+  await expect(cases('Cadeaux des familles')).toHaveText([/^77\s€$/, '']);
+  await expect(cases('Électricité')).toHaveText(['', /^42\s€$/]);
+  await expect(feuille(page).getByText('Cadeau pour Bob')).toHaveCount(0);
+  await expect(feuille(page).getByText('Billets d’avion')).toHaveCount(0);
+  await feuille(page).getByRole('button', { name: /Voir les \d+ lignes/ }).click();
+  await expect(feuille(page).getByText('Billets d’avion')).toBeVisible();
+  await feuille(page).getByRole('button', { name: 'Fermer' }).click();
+  await expect(feuille(page)).toHaveCount(0);
+});
+
 test('ajoute une dépense en quelques gestes, visible sur l’autre téléphone', async ({ connecte: page, browser, google, baseURL }) => {
   await ajouter(page);
   await feuille(page).getByLabel('Nom', { exact: true }).fill('Boulangerie');

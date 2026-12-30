@@ -33,6 +33,20 @@ export const solde = (t: Tables) =>
   somme(t.Depenses.filter((d) => d.espace === 'commun'), (d) => (d.paye_par === 'A' ? d.montant : 0) - (d.part_a ?? 0))
   + somme(t.Reglements, (r) => (r.de === 'A' ? r.montant : -r.montant));
 
+/** Le solde expliqué : ce que chacun a avancé pour l'autre, remboursements compris. L'écart entre les deux est le solde. */
+export function detailSolde(t: Tables) {
+  const lignes = parDate([
+    ...t.Depenses.filter((d) => d.espace === 'commun').map((d) => {
+      // Comme dans `solde`, une dépense sans payeur compte comme payée par B.
+      const par: Personne = d.paye_par === 'A' ? 'A' : 'B';
+      return { id: d.id, date: d.date, par, avance: partDe(d, par === 'A' ? 'B' : 'A'), depense: d as Depense | null };
+    }),
+    ...t.Reglements.map((r) => ({ id: r.id, date: r.date, par: r.de, avance: r.montant, depense: null })),
+  ]).filter((l) => l.avance !== 0);
+  const total = (p: Personne) => somme(lignes.filter((l) => l.par === p), (l) => l.avance);
+  return { lignes, A: total('A'), B: total('B') };
+}
+
 /** Dépenses communes hors voyages, à comparer aux budgets. */
 export function budgetDuMois(t: Tables, mois: string) {
   const communes = depensesDe(t, mois, 'commun');

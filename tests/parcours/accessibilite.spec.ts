@@ -17,6 +17,10 @@ for (const theme of ['light', 'dark'] as const) {
       await analyser(ecran);
       expect.soft(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('main')].every((m) => m.scrollWidth <= m.clientWidth)), ecran + ' ne déborde pas').toBe(true);
     }
+    await page.goto('./#/accueil');
+    await page.getByRole('button', { name: 'Équilibre' }).click();
+    await analyser('équilibre');
+    await page.getByRole('button', { name: 'Fermer' }).click();
     await page.getByRole('button', { name: 'Ajouter une dépense ou un revenu' }).click();
     await page.getByRole('button', { name: 'Ajuster' }).click();
     await page.getByRole('button', { name: 'Autre date' }).click();
