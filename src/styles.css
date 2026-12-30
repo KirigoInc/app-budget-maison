@@ -45,7 +45,7 @@ section{padding:0 16px}
 .large{width:100%;margin-top:12px;min-height:48px;border-radius:24px}.danger{color:var(--warn);font-weight:700}
 .row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;text-decoration:none;padding:11px 0;border-radius:0;border-bottom:1px solid var(--line)}
 .row:last-child{border-bottom:0}.row .sec{padding:0 14px}
-.row>span:nth-child(2){flex:1}.row b{display:block;font-weight:700;overflow-wrap:anywhere}.row small{display:block}.row .fin{text-align:right}
+.row>span:nth-child(2){flex:1}.row b{display:block;font-weight:700;overflow-wrap:anywhere;hyphens:auto}.row small{display:block}.row .fin{text-align:right}
 .ic{flex:none;width:42px;height:42px;border-radius:50%;background:var(--piste);display:grid;place-items:center}
 .ic[class*=" t"]{background:var(--teinte);color:var(--nuit)}
 svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -78,7 +78,7 @@ dialog::backdrop{background:#1b173899}
 .amt{display:flex;align-items:baseline;justify-content:center;font-weight:800;font-size:56px;letter-spacing:-.03em}
 .amt input{border:0;background:none;text-align:right;padding:0;outline-offset:6px;border-radius:12px;font-size:56px;letter-spacing:inherit;font-weight:inherit;max-width:80%}
 .cg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.cg button{display:grid;justify-items:center;align-content:center;gap:3px;background:var(--creux);font-size:13px;min-height:66px;padding:4px 2px;border-radius:18px;overflow:hidden;overflow-wrap:anywhere}
+.cg button{display:grid;justify-items:center;align-content:center;gap:3px;background:var(--creux);font-size:13px;min-height:66px;padding:4px 2px;border-radius:18px;overflow:hidden;overflow-wrap:anywhere;hyphens:auto}
 .cg [aria-pressed=true]{background:var(--accent);color:var(--sur-accent);font-weight:700}
 .cg.d3{grid-template-columns:repeat(3,1fr)}.cg.d3 button{min-height:46px;font-size:15px;border-radius:23px}
 .cg.d6{grid-template-columns:repeat(6,1fr)}.cg.d6 button{min-height:46px}
