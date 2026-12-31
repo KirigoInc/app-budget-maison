@@ -8,6 +8,12 @@ for (const theme of ['light', 'dark'] as const) {
     test.slow();
     await page.emulateMedia({ colorScheme: theme });
     const analyser = async (nom: string) => {
+      // Le bouton « Enregistrer » reste collé en bas et recouvre ce qui défile dessous. En fin de feuille, plus rien ne passe derrière lui.
+      await page.evaluate(async () => {
+        // La feuille s'ouvre juste après le rendu.
+        await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+        for (const d of document.querySelectorAll('dialog[open]')) d.scrollTop = d.scrollHeight;
+      });
       const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
       expect.soft(violations.map((v) => `${nom} ${v.id} : ${v.nodes.map((n) => n.target.join(' ') + ' ' + (n.any[0]?.message ?? '')).slice(0, 3).join(' | ')}`)).toEqual([]);
     };
