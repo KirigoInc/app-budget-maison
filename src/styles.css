@@ -131,6 +131,7 @@ dialog::backdrop{background:#1b173899}
 .google{display:flex;align-items:center;justify-content:center;gap:12px;min-height:52px;background:#fff;color:#1f1f1f;border:1px solid #747775;border-radius:26px;font-weight:700;font-size:17px}.google svg{fill:currentColor;stroke:none}
 .code{font-size:38px;font-weight:800;letter-spacing:.08em;text-align:center;font-variant-numeric:tabular-nums;user-select:all}
 .encart{background:var(--creux);border-radius:22px;padding:16px;display:grid;gap:8px}
+.apres{text-align:center;gap:2px}
 .cache-visuel{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(max-width:359px){.liste{padding:4px 12px}.ic{width:36px;height:36px}.row,.cat{gap:7px}.row .sec{padding:0 10px;font-size:15px}.row .rond{width:36px}.anneau{width:84px;height:84px}}
 @media(min-width:700px) and (min-height:700px){.cadre{height:min(880px,calc(100% - 32px));border-radius:32px;top:16px}}

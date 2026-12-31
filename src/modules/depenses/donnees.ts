@@ -2,8 +2,11 @@ import { depensesDe, parDate, rembourse } from '../../noyau/calculs';
 import { ajouterMois, aujourdhui, moisDe } from '../../noyau/dates';
 import { delier } from '../../noyau/liens';
 import { etat, modifier, nouvelId, poser, retirer, trouver } from '../../noyau/magasin';
-import type { Champs, Depense, Espace, Recurrence } from '../../noyau/types';
+import { lirePart } from './partage';
+import type { Champs, Depense, Espace, Recurrence, Tables } from '../../noyau/types';
 
+/** Part de A en % sur une nouvelle dépense commune. */
+export const partDefaut = () => lirePart(trouver('Reglages', 'part_defaut')?.valeur);
 export const depense = (id: string) => trouver('Depenses', id);
 export const depensesDuMois = (mois: string, espace?: Espace) => parDate(depensesDe(etat.tables, mois, espace));
 export const duVoyage = (voyageId: string) => parDate(etat.tables.Depenses.filter((d) => d.voyage_id === voyageId));
@@ -21,6 +24,22 @@ export function nomsFrequents(n = 6) {
     else vus.set(cle, { nom: d.nom, categorie_id: d.categorie_id, fois: 1 });
   }
   return [...vus.values()].sort((a, b) => b.fois - a.fois).slice(0, n);
+}
+
+/** Charges fixes encore actives, dans l'ordre du mois. */
+export const chargesFixes = () => etat.tables.Recurrences.filter((r) => !r.fin).sort((a, b) => a.jour - b.jour || a.nom.localeCompare(b.nom));
+
+/** Compare sans tenir compte des accents ni des majuscules. */
+const simplifier = (x: string) => x.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+/** Cherche tous les mots dans le nom, la description et la catégorie, sur tous les mois. */
+export function chercher(t: Tables, demande: string, espace?: Espace): Depense[] {
+  const mots = simplifier(demande).split(/\s+/).filter(Boolean);
+  const categories = new Map(t.Categories.map((c) => [c.id, c.nom]));
+  return mots.length ? parDate(t.Depenses.filter((d) => {
+    if (espace && d.espace !== espace) return false;
+    const texte = simplifier(`${d.nom} ${d.description} ${categories.get(d.categorie_id) ?? ''}`);
+    return mots.every((m) => texte.includes(m));
+  })) : [];
 }
 
 /** Modèle mensuel encore actif d'une dépense. */

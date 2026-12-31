@@ -1,16 +1,20 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Champ, Feuille, Retour } from '../../composants/ui';
-import { dire } from '../../noyau/dates';
+import { lireMontant } from '../../noyau/argent';
+import { revenusDe } from '../../noyau/calculs';
+import { ajouterMois, aujourdhui, deMois, dire, moisDe } from '../../noyau/dates';
 import { annoncer, etat, moi, modifier, nomDe, poser, seDeconnecter, synchroniser, trouver } from '../../noyau/magasin';
 import { adresse } from '../../noyau/navigation';
 import type { Module } from '../../noyau/registre';
 import { appareils, creerCode, revoquer, type Appareil } from '../../noyau/session';
 import type { Personne } from '../../noyau/types';
+import { partDefaut } from '../depenses/donnees';
+import { enPourcent } from '../depenses/partage';
 import { exporter } from './export';
 import { Installer } from './Connexion';
 
 function Reglages() {
-  const [feuille, setFeuille] = useState<'' | 'noms' | 'code' | 'sortir'>('');
+  const [feuille, setFeuille] = useState<'' | 'noms' | 'partage' | 'code' | 'sortir'>('');
   const fermer = () => setFeuille('');
   return (
     <>
@@ -25,16 +29,21 @@ function Reglages() {
         </>}
         <h2>Prénoms</h2>
         <button class="sec large" onClick={() => setFeuille('noms')}>{nomDe('A')} et {nomDe('B')} : modifier</button>
+        <h2>Partage par défaut</h2>
+        <p class="s">Pour les nouvelles dépenses communes. Tu peux toujours l’ajuster sur chacune.</p>
+        <button class="sec large" onClick={() => setFeuille('partage')}>{partDefaut() === 50 ? 'Moitié-moitié' : direPart(partDefaut())} : modifier</button>
         <Appareils />
         <button class="sec large" onClick={() => setFeuille('code')}>Connecter un autre appareil</button>
         <h2>Données</h2>
         <p class="s">Tout est enregistré dans votre fichier Google Sheets partagé.{etat.sync === 'a_jour' && !etat.file.length && ' À jour.'}</p>
         <button class="sec large" onClick={() => void synchroniser()}>Synchroniser maintenant</button>
         <button class="sec large" onClick={() => void exporter(etat.tables)}>Exporter les dépenses (CSV)</button>
+        <a class="sec large lien" href={adresse('charges')}>Charges fixes</a>
         <a class="sec large lien" href={adresse('categories')}>Catégories et budgets</a>
         <button class="large danger" onClick={() => setFeuille('sortir')}>Se déconnecter de cet appareil</button>
       </section>
       {feuille === 'noms' && <Noms onFermer={fermer} />}
+      {feuille === 'partage' && <PartageDefaut onFermer={fermer} />}
       {feuille === 'code' && <CodeAppairage onFermer={fermer} />}
       {feuille === 'sortir' && (
         <Feuille titre="Se déconnecter ?" onFermer={fermer}>
@@ -62,6 +71,44 @@ function Noms({ onFermer }: { onFermer: () => void }) {
       <form onSubmit={enregistrer}>
         <Champ titre="Première personne" value={noms.A} maxLength={20} onInput={(A) => setNoms({ ...noms, A })} />
         <Champ titre="Deuxième personne" value={noms.B} maxLength={20} onInput={(B) => setNoms({ ...noms, B })} />
+        <div class="act"><button class="pri">Enregistrer</button></div>
+      </form>
+    </Feuille>
+  );
+}
+
+const direPart = (pct: number) => `${nomDe('A')} ${enPourcent(pct / 100)} %, ${nomDe('B')} ${enPourcent(1 - pct / 100)} %`;
+
+/** Part de A selon les revenus, sur le dernier mois où les deux en ont noté. */
+function prorata() {
+  for (let i = 0, mois = moisDe(aujourdhui()); i < 12; i++, mois = ajouterMois(mois, -1)) {
+    const [a, b] = [revenusDe(etat.tables, 'A', mois), revenusDe(etat.tables, 'B', mois)];
+    if (a > 0 && b > 0) return { pct: Math.round((a / (a + b)) * 100), mois };
+  }
+  return null;
+}
+
+function PartageDefaut({ onFermer }: { onFermer: () => void }) {
+  const [saisie, setSaisie] = useState(String(partDefaut()).replace('.', ','));
+  const [erreur, setErreur] = useState('');
+  const centiemes = lireMontant(saisie);
+  const pct = centiemes === null || centiemes > 10000 ? null : centiemes / 100;
+  const selon = prorata();
+  const enregistrer = (e: Event) => {
+    e.preventDefault();
+    if (pct === null) return setErreur('Indique un nombre entre 0 et 100.');
+    const annuler = modifier([poser('Reglages', 'part_defaut', { ...(trouver('Reglages', 'part_defaut') ? {} : { cle: 'part_defaut' }), valeur: String(pct).replace('.', ',') })]);
+    onFermer();
+    annoncer('Partage par défaut enregistré', annuler);
+  };
+  return (
+    <Feuille titre="Partage par défaut" onFermer={onFermer}>
+      <form onSubmit={enregistrer} noValidate>
+        <Champ titre={`Part de ${nomDe('A')}, en %`} value={saisie} onInput={setSaisie} inputMode="decimal" maxLength={5} erreur={erreur} />
+        <div class="chips"><button type="button" aria-pressed={pct === 50} onClick={() => setSaisie('50')}>Moitié-moitié</button>
+          {selon && <button type="button" aria-pressed={pct === selon.pct} onClick={() => setSaisie(String(selon.pct))}>Selon vos revenus {deMois(selon.mois)}</button>}</div>
+        {pct !== null && <p aria-live="polite"><b>{direPart(pct)}</b></p>}
+        <p class="s">Les dépenses et les charges fixes déjà enregistrées ne changent pas.</p>
         <div class="act"><button class="pri">Enregistrer</button></div>
       </form>
     </Feuille>

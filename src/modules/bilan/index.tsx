@@ -2,33 +2,38 @@ import { useState } from 'preact/hooks';
 import { NavMois } from '../../composants/calendrier';
 import { Pastille, teinte } from '../../composants/icones';
 import { Barre, Point } from '../../composants/ui';
-import { euros, eurosRonds } from '../../noyau/argent';
-import { bilanDuMois } from '../../noyau/calculs';
-import { ajouterMois, aujourdhui, moisDe, nomMois } from '../../noyau/dates';
+import { euros, eurosRonds, somme } from '../../noyau/argent';
+import { aVenir, bilanDuMois, limiteAvant } from '../../noyau/calculs';
+import { ajouterMois, aujourdhui, dire, moisDe, nomMois } from '../../noyau/dates';
 import { etat, nomDe } from '../../noyau/magasin';
-import { adresse } from '../../noyau/navigation';
+import { adresse, lireMois, memoriser } from '../../noyau/navigation';
 import type { Module } from '../../noyau/registre';
 import type { Espace } from '../../noyau/types';
 import { iconeCategorie, nomCategorie } from '../budgets';
 
 const nomEspace = (e: Espace) => (e === 'commun' ? 'Commun' : nomDe(e));
 
-function Bilan() {
-  const courant = moisDe(aujourdhui());
-  const [mois, setMois] = useState(courant);
+function Bilan({ suite }: { suite: string[] }) {
+  const auj = aujourdhui();
+  const courant = moisDe(auj);
+  const [mois, setMois] = useState(lireMois(suite[0]) ?? courant);
   const avant = ajouterMois(mois, -1);
-  const b = bilanDuMois(etat.tables, mois, avant);
+  const limite = limiteAvant(mois, avant, auj);
+  const b = bilanDuMois(etat.tables, mois, avant, limite);
+  const prevu = mois === courant ? somme(aVenir(etat.tables, auj), (x) => x.charge.montant) : 0;
+  const reste = b.reste - prevu;
   const max = Math.max(1, ...b.postes.map((p) => p.montant));
-  const en = 'en ' + nomMois(avant);
+  const en = limite ? 'au ' + dire(limite, { day: 'numeric', month: 'long' }) : 'en ' + nomMois(avant);
   const ecart = (d: number) => (d === 0 ? `comme ${en}` : `${euros(Math.abs(d))} de ${d > 0 ? 'plus' : 'moins'} qu’${en}`);
   return (
     <>
-      <div class="head"><p class="s">Bilan du mois</p><NavMois mois={mois} max={courant} onChange={setMois} />
-        <h1 style={{ margin: '10px 0 14px' }}>{!b.revenus ? `${eurosRonds(b.depenses)} dépensés à deux` : b.reste >= 0 ? `Il vous reste ${eurosRonds(b.reste)} à deux` : `Vous dépassez vos revenus de ${eurosRonds(-b.reste)}`}</h1></div>
+      <div class="head"><p class="s">Bilan du mois</p><NavMois mois={mois} max={courant} onChange={(m) => { setMois(m); memoriser('bilan', m); }} />
+        <h1 style={{ margin: '10px 0 14px' }}>{!b.revenus ? `${eurosRonds(b.depenses)} dépensés à deux` : reste >= 0 ? `Il vous reste ${eurosRonds(reste)} à deux` : `Vous dépassez vos revenus de ${eurosRonds(-reste)}`}</h1></div>
       <section>
         <div class="bulle lines">
           <div><span>Revenus à deux</span><b class="n">{euros(b.revenus)}</b></div>
           <div><span>Dépenses à deux</span><b class="n">− {euros(b.depenses)}</b></div>
+          {prevu > 0 && <div><span>Charges fixes à venir</span><b class="n">− {euros(prevu)}</b></div>}
           {b.epargne > 0 && <div><span>Mis de côté</span><b class="n">− {euros(b.epargne)}</b></div>}
         </div>
         {!b.revenus && <p class="s aide">Ajoute vos revenus du mois pour voir ce qu’il reste.</p>}
@@ -40,7 +45,7 @@ function Bilan() {
         <h2>Par catégorie</h2>
         {b.postes.length > 0 && <div class="bulle liste">{b.postes.map((p) => (
           <a class={'cat' + (p.voyages ? '' : teinte(iconeCategorie(p.categorieId)))} key={p.voyages ? 'voyages' : p.categorieId}
-            href={p.voyages ? adresse('voyages') : adresse('depenses', mois, 'tout', ...(p.categorieId ? [p.categorieId] : []))}>
+            href={p.voyages ? adresse('voyages') : adresse('depenses', mois, 'tout', p.categorieId || 'aucune')}>
             <Pastille nom={p.voyages ? 'carte' : iconeCategorie(p.categorieId)} /><div>
             <span><b>{p.voyages ? 'Voyages' : nomCategorie(p.categorieId)}</b><b class="n">{euros(p.montant)}</b></span>
             <Barre valeur={p.montant} max={max} nue />

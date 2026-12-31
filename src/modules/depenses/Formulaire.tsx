@@ -1,18 +1,19 @@
 import { useState } from 'preact/hooks';
 import { Calendrier } from '../../composants/calendrier';
 import { fermerFeuille } from '../../composants/feuilles';
-import { Icone } from '../../composants/icones';
 import { GrandMontant } from '../../composants/montant';
 import { Case, Champ, Feuille, Segment } from '../../composants/ui';
-import { euros, lireMontant, montantSaisi } from '../../noyau/argent';
+import { lireMontant, montantSaisi } from '../../noyau/argent';
+import { rembourse } from '../../noyau/calculs';
 import { ajouterJours, aujourdhui, dire } from '../../noyau/dates';
 import { annoncer, autre, etat, moi, nomDe } from '../../noyau/magasin';
 import type { Depense, Espace, Personne } from '../../noyau/types';
-import { categorie, categoriesActives } from '../budgets';
+import { categoriesActives } from '../budgets';
 import { ligneDeDepense } from '../divers/donnees';
 import { nomVoyage, voyage, voyageLe, voyagesProposes } from '../voyages/donnees';
-import { enregistrerDepense, nomsFrequents, recurrenceActive, supprimerDepense } from './donnees';
-import { changerMode, MOITIE, partA, RAPPORTS, reglageDe, saisieAffichee } from './partage';
+import { enregistrerDepense, nomsFrequents, partDefaut, recurrenceActive, supprimerDepense } from './donnees';
+import { ChoixCategorie, ChoixPartage } from './Choix';
+import { partA, reglageDe, reglageDefaut } from './partage';
 
 export const optionsEspace = (): [Espace, string][] => [['commun', 'Commun'], ['A', nomDe('A')], ['B', nomDe('B')]];
 
@@ -48,7 +49,7 @@ export function FormulaireDepense({ depense: d, depart }: { depense?: Depense; d
   const [cat, setCat] = useState(d?.categorie_id ?? (actives.find((c) => c.id === 'courses') ?? actives[0])?.id ?? '');
   const [espace, setEspace] = useState<Espace>(d?.espace ?? depart?.espace ?? 'commun');
   const [payePar, setPayePar] = useState<Personne>(d?.paye_par || moi());
-  const [reglage, setReglage] = useState(d?.espace === 'commun' ? reglageDe(d.montant, d.part_a ?? 0) : MOITIE);
+  const [reglage, setReglage] = useState(d?.espace === 'commun' ? reglageDe(d.montant, d.part_a ?? 0, partDefaut()) : reglageDefaut(partDefaut()));
   const [pro, setPro] = useState(d?.a_rembourser ?? false);
   // Prérempli si la date tombe pendant un voyage, tant que la personne n'a pas choisi elle-même.
   const [voyageChoisi, setVoyage] = useState<string | null>(d ? (voyage(d.voyage_id) ? d.voyage_id : '') : depart?.voyage_id ?? null);
@@ -62,9 +63,6 @@ export function FormulaireDepense({ depense: d, depart }: { depense?: Depense; d
   const montant = lireMontant(saisie) ?? 0;
   const part = partA(montant, reglage);
   const suggestions = d || nom ? [] : nomsFrequents();
-  // Une catégorie archivée reste proposée sur les dépenses qui l'utilisent déjà.
-  const ancienneCat = d && categorie(d.categorie_id);
-  const categories = ancienneCat?.archivee ? [...actives, ancienneCat] : actives;
 
   const enregistrer = (e: Event) => {
     e.preventDefault();
@@ -73,6 +71,7 @@ export function FormulaireDepense({ depense: d, depart }: { depense?: Depense; d
     if (!montant) err.reste = 'Indique un montant.';
     else if (espace === 'commun' && part === null) err.reste = `La part de ${nomDe('A')} dépasse le total.`;
     else if (d?.cache_par && cache && espace !== d.cache_par) err.reste = `Ce cadeau est caché : il doit rester dans l’espace de ${nomDe(d.cache_par)}.`;
+    else if (d && d.espace !== 'commun' && espace === 'commun' && rembourse(etat.tables, d.id)) err.reste = `Cette dépense a été remboursée par l’entreprise : elle doit rester dans l’espace de ${nomDe(d.espace)}.`;
     setErreurs(err);
     if (Object.keys(err).length) {
       const champ = (e.currentTarget as HTMLFormElement).elements.namedItem(err.nom ? 'nom' : 'montant');
@@ -104,8 +103,7 @@ export function FormulaireDepense({ depense: d, depart }: { depense?: Depense; d
       <ChoixDate jour={date} onChange={setDate} />
       <Champ titre="Description" value={description} onInput={setDescription} maxLength={120} placeholder="Facultatif" />
       <GrandMontant valeur={saisie} onInput={setSaisie} />
-      <div class="cg" role="group" aria-label="Catégorie">{categories.map((c) => (
-        <button type="button" key={c.id} aria-pressed={c.id === cat} onClick={() => setCat(c.id)}><Icone nom={c.icone} />{c.nom}</button>))}</div>
+      <ChoixCategorie valeur={cat} ancienne={d?.categorie_id} onChange={setCat} />
       {etat.tables.Voyages.length > 0 && <div><small>Voyage</small>
         <div class="chips roll in" role="group" aria-label="Voyage">
           <button type="button" aria-pressed={!voyageId} onClick={() => setVoyage('')}>Aucun</button>
@@ -115,21 +113,7 @@ export function FormulaireDepense({ depense: d, depart }: { depense?: Depense; d
       <div><small>Pour qui ?</small><Segment etiquette="Pour qui" valeur={espace} options={optionsEspace()} onChange={setEspace} /></div>
       {espace === 'commun' ? <>
         <div><small>Payé par</small><Segment etiquette="Payé par" valeur={payePar} options={[['A', nomDe('A')], ['B', nomDe('B')]]} onChange={setPayePar} /></div>
-        <div><small>Partage</small>
-          <Segment etiquette="Partage" valeur={reglage.ajuste} options={[[false, 'Moitié-moitié'], [true, 'Ajuster']]} onChange={(ajuste) => setReglage({ ...reglage, ajuste })} />
-          {reglage.ajuste && <div class="adj">
-            <small>{nomDe('A')} – {nomDe('B')}</small>
-            <div class="rap" role="group" aria-label="Rapports">{RAPPORTS.map(([r, t]) => (
-              <button type="button" key={t} aria-pressed={reglage.rapport === r} onClick={() => setReglage({ ...reglage, rapport: r })}>{t}</button>))}</div>
-            <div class="top"><label for="part">Part de {nomDe('A')}</label>
-              <input class="f" id="part" inputMode="decimal" autoComplete="off" value={saisieAffichee(montant, reglage)}
-                onInput={(e) => setReglage({ ...reglage, rapport: null, saisie: e.currentTarget.value })} />
-              <Segment etiquette="Unité" valeur={reglage.mode} options={[['pct', '%'], ['eur', '€']]} onChange={(m) => setReglage(changerMode(montant, reglage, m))} /></div>
-          </div>}
-          <p class="n aide" style={{ whiteSpace: 'normal' }} aria-live="polite">{!montant ? <small>Indique le montant pour voir la part de chacun.</small>
-            : part === null ? <span class="over">La part de {nomDe('A')} dépasse le total.</span>
-              : <b>{nomDe('A')} {euros(part)}, {nomDe('B')} {euros(montant - part)}</b>}</p>
-        </div>
+        <ChoixPartage montant={montant} reglage={reglage} onChange={setReglage} />
       </> : !d?.cache_par && <Case coche={pro} onChange={setPro}>À faire rembourser par l’entreprise</Case>}
       {d?.cache_par ? (ligneDeDepense(d.id)
         ? <p class="s">Caché à {nomDe(autre(d.cache_par))} jusqu’à ce que le cadeau soit marqué « Offert » dans son projet.</p>
