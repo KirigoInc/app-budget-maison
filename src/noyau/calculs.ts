@@ -127,6 +127,30 @@ export function attendusDe(t: Tables, p: Personne, auj: string) {
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 
+/** Un solde de départ est un règlement comme un autre pour ce qu'on se doit, mais aucun argent n'a bougé. Son id le distingue. */
+export const PREFIXE_DEPART = 'depart-';
+export const estDepart = (r: { id: string }) => r.id.startsWith(PREFIXE_DEPART);
+
+export interface Mouvement { id: string; date: string; nom: string; montant: number }
+/**
+ * Ce qui a bougé sur le compte courant d'une personne, à partir d'un jour. À la différence du reste du mois,
+ * une dépense commune y compte en entier pour qui l'a payée, et l'argent déjà épargné n'y passe pas.
+ */
+export function mouvementsDe(t: Tables, p: Personne, depuis: string, jusqua: string): Mouvement[] {
+  // Remboursée, une dépense payée par l'épargne y rend l'argent : voir `contenu`.
+  const surEpargneAussi = new Set(t.Depenses.filter((d) => d.espace !== 'commun' && payeur(t, d)).map((d) => d.id));
+  const autrui = (d: Depense) => (d.espace === 'commun' ? (d.paye_par === 'A' ? 'A' : 'B') : d.espace) !== p;
+  return parDate([
+    ...t.Depenses.filter((d) => !autrui(d) && !payeur(t, d)).map((d) => ({ id: d.id, date: d.date, nom: d.nom, montant: -d.montant })),
+    ...t.Revenus.filter((r) => r.personne === p && !surEpargneAussi.has(r.depense_id)).map((r) => ({ id: r.id, date: r.date, nom: r.nom || 'Revenu', montant: r.montant })),
+    ...t.Versements.filter((v) => v.personne === p && v.sens !== 'depart').map((v) => ({ id: v.id, date: v.date, nom: v.sens === 'retrait' ? 'Repris sur l’épargne' : 'Mis de côté', montant: -effetVersement(v) })),
+    ...t.Reglements.filter((r) => !estDepart(r)).map((r) => ({ id: r.id, date: r.date, nom: 'Remboursement entre vous', montant: r.de === p ? -r.montant : r.montant })),
+  ].filter((m) => m.date >= depuis && m.date <= jusqua));
+}
+/** Ce qui doit encore passer sur ce compte d'ici la fin du mois : revenus attendus, moins charges fixes payées par cette personne. */
+export const prevuSurCompte = (t: Tables, p: Personne, auj: string) =>
+  somme(attendusDe(t, p, auj), (x) => x.fixe.montant) - somme(aVenir(t, auj).filter(({ charge: r }) => (r.espace === 'commun' ? r.paye_par : r.espace) === p), (x) => x.charge.montant);
+
 /** Une année, mois par mois. */
 export function bilanAnnuel(t: Tables, annee: string) {
   const mois = Array.from({ length: 12 }, (_, i) => {
