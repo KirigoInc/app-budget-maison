@@ -155,7 +155,7 @@ test('règle les budgets et les catégories', async ({ connecte: page }) => {
   await expect(page.getByText('Fixe des budgets')).toBeVisible();
   await page.getByRole('link', { name: 'Modifier' }).click();
   await page.getByRole('button', { name: 'Modifier Courses' }).click();
-  await feuille(page).getByLabel('Budget par mois').fill('400');
+  await feuille(page).getByLabel('Budget commun par mois').fill('400');
   await enregistrer(page);
   await page.getByRole('button', { name: 'Ajouter une catégorie' }).click();
   await feuille(page).getByLabel('Nom').fill('Animaux');

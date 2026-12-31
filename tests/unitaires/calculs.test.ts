@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { euros, lireMontant, montantSaisi } from '../../src/noyau/argent';
-import { aVenir, aVenirPour, bilanDuMois, budgetDuMois, communDe, detailSolde, limiteAvant, moitie, net, parDate, resteDe, revenusDe, solde } from '../../src/noyau/calculs';
+import { aVenir, aVenirPour, bilanDuMois, budgetDuMois, communDe, detailSolde, limiteAvant, moitie, net, parDate, prochaineDate, resteDe, revenusDe, solde } from '../../src/noyau/calculs';
 import { ajouterJours, ajouterMois, aujourdhui, deMois, direJour, joursDuMois, rangSemaine } from '../../src/noyau/dates';
 import { rejouer } from '../../src/noyau/rejeu';
 import { prochainLot } from '../../src/noyau/magasin';
 import { GABARITS, tablesVides, type Operation, type Recurrence } from '../../src/noyau/types';
-import { prochaineDate } from '../../src/modules/depenses/Charges';
 import { chercher } from '../../src/modules/depenses/donnees';
 import { changerMode, lirePart, MOITIE, partA, reglageDe, reglageDefaut, saisieAffichee } from '../../src/modules/depenses/partage';
 import { exemple } from '../outils/exemple';
@@ -97,7 +96,7 @@ describe('mois entamé', () => {
   });
   it('n’annonce pas de fausses économies', () => {
     const b = bilanDuMois(exemple(), '2027-01', '2026-12', '2026-12-03');
-    expect(b.postes).toEqual([{ voyages: false, categorieId: 'logement', montant: 0, avant: 95000 }]);
+    expect(b.postes).toEqual([{ hors: '', categorieId: 'logement', montant: 0, avant: 95000 }]);
   });
   it('un remboursement relié à une dépense passée en commun garde des comptes justes', () => {
     const t = exemple();

@@ -129,6 +129,13 @@ dialog::backdrop{background:#1b173899}
 .seul{display:flex;flex-direction:column;justify-content:center;gap:14px;padding:max(24px,env(safe-area-inset-top)) 24px 24px;min-height:100%}
 .marque{display:flex;margin-bottom:10px}.marque i{width:64px;height:64px;border-radius:50%}.marque i+i{margin-left:-14px}.marque i:first-child{background:var(--com)}.marque i:nth-child(2){background:var(--a)}.marque i:nth-child(3){background:var(--b)}
 .google{display:flex;align-items:center;justify-content:center;gap:12px;min-height:52px;background:#fff;color:#1f1f1f;border:1px solid #747775;border-radius:26px;font-weight:700;font-size:17px}.google svg{fill:currentColor;stroke:none}
+.seg+.amt{margin:12px 0 8px}.dos a:last-child:nth-child(odd){grid-column:1/-1;min-height:0}.unite{font-size:22px;letter-spacing:0;margin-left:4px}.centre{text-align:center}.droite{text-align:right;overflow-wrap:anywhere}
+.mot{overflow-wrap:anywhere;white-space:pre-line}.repondre{grid-template-columns:1fr auto;gap:8px!important}.repondre .sec{background:var(--carte)}
+.taux{display:flex;align-items:center;gap:10px;margin-top:10px;padding:0 4px;font-weight:700}.taux .f{width:130px;text-align:right}
+.colonnes{display:grid;grid-template-columns:repeat(12,1fr);margin:12px -6px 0}.colonnes button{padding:0 1px;border-radius:8px;display:grid;gap:4px;justify-items:center}.colonnes button:disabled{opacity:1}
+.colonnes span{display:flex;align-items:flex-end;justify-content:center;height:130px;width:100%;border-bottom:1px solid var(--bord)}.colonnes i{display:block;width:min(100% - 2px,22px);border-radius:4px 4px 0 0;background:var(--accent)}
+.colonnes:has([aria-pressed=true]) button:not([aria-pressed=true]) i{opacity:.4}.colonnes [aria-pressed=true] small{color:var(--ink);font-weight:800}
+.mini{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;align-items:end;height:34px;border-bottom:1px solid var(--bord);margin:2px 0 5px}.mini i{display:block;border-radius:3px 3px 0 0;background:var(--teinte,var(--accent))}.mini:has(.choisi) i:not(.choisi){opacity:.4}
 .code{font-size:38px;font-weight:800;letter-spacing:.08em;text-align:center;font-variant-numeric:tabular-nums;user-select:all}
 .encart{background:var(--creux);border-radius:22px;padding:16px;display:grid;gap:8px}
 .apres{text-align:center;gap:2px}

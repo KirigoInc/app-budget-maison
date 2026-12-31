@@ -15,6 +15,7 @@ import { iconeCategorie, nomCategorie } from '../budgets';
 import { duVoyage } from '../depenses/donnees';
 import { LigneDepense } from '../depenses/Ligne';
 import { epargneDuVoyage, epargnerPour } from '../epargne/donnees';
+import { Monnaie } from './Monnaie';
 import { etapesDe, etatDe, fraisDe, joursDe, lignesDe, mensualite, moisAvant, nomVoyage, periode, totalEtape, totalFrais, totalPrevu, totalReel } from './donnees';
 
 export const Parcours = ({ voyage: v }: { voyage: Voyage }) => {
@@ -93,6 +94,7 @@ function Prevu({ voyage: v, total }: { voyage: Voyage; total: number }) {
       <button class="sec large" style={{ marginTop: 0 }} aria-expanded={calendrier} onClick={() => setCalendrier(!calendrier)}>
         {majuscule(dire(v.depart, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</button>
       {calendrier && <Calendrier jour={v.depart} onChange={(depart) => { modifier([poser('Voyages', v.id, { depart })]); setCalendrier(false); setMois(moisAvant(depart)); }} />}
+      <Monnaie voyage={v} />
       <h2 class="top">Frais généraux <span class="n">{euros(totalFrais(t, v.id))}</span></h2>
       <div class={frais.length ? 'bulle gen' : 'gen'}>{frais.map((l) => <LignePrevue key={l.id} ligne={l} exemple="Assurance" autoFocus={l.id === neuf} />)}</div>
       <button class="sec" style={{ marginTop: '10px' }} onClick={() => creerLigne({ mode: 'fixe', ordre: ordreSuivant(frais) })}>Ajouter un frais</button>

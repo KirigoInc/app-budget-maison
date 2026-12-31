@@ -7,7 +7,10 @@
  * Lancer ensuite une fois la fonction `installer`, puis déployer en application web.
  */
 
+/** Forme des échanges avec l'appli. La changer oblige les deux côtés à se mettre à jour ensemble. */
 const VERSION_SCHEMA = 1;
+/** Ce que ce script sait faire. L'appli s'en sert pour ne montrer que les fonctions qu'il accepte. */
+const VERSION_SCRIPT = 2;
 const FUSEAU = 'Europe/Paris';
 const PERSONNES = ['A', 'B'];
 const DUREE_SESSION_MS = 180 * 24 * 3600 * 1000;
@@ -29,24 +32,33 @@ const ref = (table, requis) => ({ genre: 'ref', table: table, requis: !!requis }
 /** Colonnes propres à chaque onglet. Les colonnes communes sont ajoutées à la suite. */
 const SCHEMA = {
   Reglages: { cle: texte(40, true), valeur: texte(200) },
-  Categories: { nom: texte(40, true), icone: texte(20), budget: montant(), ordre: entier(0, 9999, 0), archivee: oui() },
+  Categories: { nom: texte(40, true), icone: texte(20), budget: montant(), ordre: entier(0, 9999, 0), archivee: oui(), budget_a: montant(), budget_b: montant() },
   Depenses: {
     date: date(true), nom: texte(60, true), description: texte(200), montant: montant(true),
     categorie_id: ref('Categories'), espace: choix(['commun', 'A', 'B'], true), paye_par: choix(PERSONNES),
     part_a: montant(), voyage_id: ref('Voyages'), a_rembourser: oui(), recurrence_id: ref('Recurrences'),
-    cache_par: choix(PERSONNES),
+    cache_par: choix(PERSONNES), epargne_id: ref('Epargne'), devise: texte(3), montant_devise: montant(),
   },
+  Mots: { depense_id: ref('Depenses', true), auteur: choix(PERSONNES, true), date: date(true), texte: texte(300, true), vu: oui() },
   Revenus: {
     date: date(true), personne: choix(PERSONNES, true), type: choix(['salaire', 'entreprise', 'cadeau', 'autre'], true),
-    nom: texte(60), montant: montant(true), depense_id: ref('Depenses'),
+    nom: texte(60), montant: montant(true), depense_id: ref('Depenses'), fixe_id: ref('Revenus_fixes'),
+  },
+  /** Revenus que le script ajoute chaque mois, comme les charges fixes. */
+  Revenus_fixes: {
+    nom: texte(60), personne: choix(PERSONNES, true), type: choix(['salaire', 'cadeau', 'autre'], true), montant: montant(true),
+    jour: entier(1, 31, 1), debut: date(true), fin: date(),
   },
   Reglements: { date: date(true), de: choix(PERSONNES, true), montant: montant(true) },
   Recurrences: {
     nom: texte(60, true), description: texte(200), montant: montant(true), categorie_id: ref('Categories'),
     espace: choix(['commun', 'A', 'B'], true), paye_par: choix(PERSONNES), part_a: montant(), a_rembourser: oui(),
     jour: entier(1, 31, 1), debut: date(true), fin: date(),
+    /** 0 : tous les mois. 1 à 12 : une fois par an, ce mois-là. */
+    mois: entier(0, 12, 0),
   },
-  Voyages: { nom: texte(60), depart: date(true) },
+  /** taux : unités de la devise pour 1 euro, en texte pour garder toutes ses décimales. */
+  Voyages: { nom: texte(60), depart: date(true), devise: texte(3), taux: texte(15) },
   Etapes: { voyage_id: ref('Voyages', true), ville: texte(60), jours: entier(1, 365, 1), ordre: entier(0, 9999, 0) },
   Voyage_lignes: {
     voyage_id: ref('Voyages', true), etape_id: ref('Etapes'), nom: texte(60), montant: montant(),
@@ -58,8 +70,12 @@ const SCHEMA = {
     etat: choix(['a_faire', 'achete', 'offert'], true), prix_hors_depenses: montant(), depense_id: ref('Depenses'),
     cache_par: choix(PERSONNES),
   },
-  Epargne: { nom: texte(60, true), cible: montant(), voyage_id: ref('Voyages'), mensuel: montant() },
-  Versements: { date: date(true), epargne_id: ref('Epargne', true), personne: choix(PERSONNES, true), montant: montant(true) },
+  Epargne: { nom: texte(60, true), cible: montant(), voyage_id: ref('Voyages'), mensuel: montant(), personne: choix(PERSONNES) },
+  Versements: { date: date(true), epargne_id: ref('Epargne', true), personne: choix(PERSONNES, true), montant: montant(true), sens: choix(['retrait', 'depart']) },
+  Logements: {
+    nom: texte(60, true), adresse: texte(150), contact: texte(150), debut: date(), fin: date(), preavis: entier(0, 12, 3),
+    depot: montant(), recurrence_id: ref('Recurrences'), notes: texte(300),
+  },
 };
 const COLONNES_COMMUNES = ['id', 'rev', 'modifie_le', 'modifie_par', 'supprime'];
 const COLONNES_JOURNAL = ['op_id', 'date', 'personne', 'table', 'enregistrement', 'avant', 'apres'];
@@ -120,6 +136,7 @@ const ACTIONS = {
   appareils: actionAppareils,
   revoquer: actionRevoquer,
   sync: actionSync,
+  taux: actionTaux,
 };
 
 function sousVerrou(travail) {
@@ -517,9 +534,9 @@ function regles(nom, v) {
   }
   if (nom === 'Depenses' && v.cache_par) {
     if (v.espace !== v.cache_par) return 'une dépense cachée doit rester personnelle';
-    if (v.a_rembourser || v.recurrence_id) return 'une dépense cachée doit rester simple';
+    if (v.a_rembourser || v.recurrence_id || v.epargne_id) return 'une dépense cachée doit rester simple';
   }
-  if ((nom === 'Revenus' || nom === 'Reglements' || nom === 'Versements') && !(v.montant > 0)) return 'le montant doit être positif';
+  if ((nom === 'Revenus' || nom === 'Reglements' || nom === 'Versements' || nom === 'Revenus_fixes') && !(v.montant > 0)) return 'le montant doit être positif';
   if (nom === 'Projet_lignes' && v.cache_par && v.etat === 'offert') return 'un cadeau offert n’est plus caché';
   return '';
 }
@@ -595,8 +612,8 @@ function actionSync(d) {
     enregistrerTables(ctx);
     SpreadsheetApp.flush();
     const donnees = donneesPour(ctx, personne);
-    const empreinte = empreinteTexte(VERSION_SCHEMA + JSON.stringify(donnees) + JSON.stringify(ctx.alertes));
-    const reponse = { personne: personne, empreinte: empreinte, resultats: resultats };
+    const empreinte = empreinteTexte(VERSION_SCHEMA + '.' + VERSION_SCRIPT + JSON.stringify(donnees) + JSON.stringify(ctx.alertes));
+    const reponse = { version: VERSION_SCRIPT, personne: personne, empreinte: empreinte, resultats: resultats };
     if (d.empreinte === empreinte) reponse.inchange = true;
     else { reponse.donnees = donnees; reponse.alertes = ctx.alertes; }
     return reponse;
@@ -609,13 +626,22 @@ function visible(ligne, personne) {
   return !!ligne && (!ligne.v.cache_par || ligne.v.cache_par === personne);
 }
 
+/** Un élément rattaché d'office à un autre se cache avec lui : un mot sur une dépense cachée la révélerait. */
+function accessible(ctx, nom, ligne, personne) {
+  return visible(ligne, personne) && Object.keys(SCHEMA[nom]).every((col) => {
+    const type = SCHEMA[nom][col];
+    const cible = type.genre === 'ref' && type.requis && ctx.tables[type.table].lignes.get(ligne.v[col]);
+    return !cible || visible(cible, personne);
+  });
+}
+
 /** Tout ce que cette personne a le droit de voir. Les valeurs vides sont omises pour alléger la réponse. */
 function donneesPour(ctx, personne) {
   const donnees = {};
   Object.keys(SCHEMA).forEach((nom) => {
     const liste = [];
     ctx.tables[nom].lignes.forEach((l) => {
-      if (l.v.supprime || !visible(l, personne)) return;
+      if (l.v.supprime || !accessible(ctx, nom, l, personne)) return;
       const r = { id: l.v.id, rev: l.v.rev };
       if (l.v.modifie_par) r.modifie_par = l.v.modifie_par;
       Object.keys(SCHEMA[nom]).forEach((col) => {
@@ -679,7 +705,7 @@ function appliquer(ctx, personne, op, memoire) {
   if (!types || typeof op.id !== 'string') throw refus('Modification illisible.');
   const table = ctx.tables[op.table];
   let ligne = table.lignes.get(op.id);
-  if ((ligne && !visible(ligne, personne)) || table.abimees.has(op.id)) throw refus('Cet élément n’existe plus.');
+  if ((ligne && !accessible(ctx, op.table, ligne, personne)) || table.abimees.has(op.id)) throw refus('Cet élément n’existe plus.');
 
   if (op.supprimer) {
     if (!ligne || ligne.v.supprime) return { etat: 'ok' };
@@ -700,6 +726,7 @@ function appliquer(ctx, personne, op, memoire) {
   }
   if (!ligne) {
     if (op.restaurer) throw refus('Cet élément n’existe plus.');
+    if (op.table === 'Mots' && nouveau.auteur !== personne) throw refus('Un mot porte le nom de la personne qui l’écrit.');
     // Un id tapé à la main dans la feuille est accepté tel quel, mais l'appli n'en crée que de simples.
     if (!/^[A-Za-z0-9_-]{1,80}$/.test(op.id)) throw refus('Modification illisible.');
     const v = { id: op.id, rev: 0, modifie_le: '', modifie_par: '', supprime: false };
@@ -768,28 +795,61 @@ function validerValeur(ctx, personne, type, x, col) {
 }
 
 // ---------------------------------------------------------------------------
-// Dépenses mensuelles
+// Taux de change
 // ---------------------------------------------------------------------------
 
-/** L'id est déterministe : deux téléphones ne peuvent pas créer deux fois le même mois. */
+/** Taux de référence de la Banque centrale européenne : unités de la devise pour 1 euro. */
+function actionTaux(d) {
+  exigerSession(d);
+  if (typeof d.devise !== 'string' || !/^[A-Z]{3}$/.test(d.devise)) throw new ErreurApi('INVALIDE', 'Devise inconnue.');
+  const cache = CacheService.getScriptCache();
+  let brut = cache.get('taux-bce');
+  if (!brut) {
+    const reponse = UrlFetchApp.fetch('https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml', { muteHttpExceptions: true });
+    if (reponse.getResponseCode() !== 200) throw new ErreurApi('INTERNE', 'La Banque centrale européenne ne répond pas. Saisis le taux toi-même.');
+    const xml = reponse.getContentText();
+    const taux = {};
+    for (const m of xml.matchAll(/currency=['"]([A-Z]{3})['"]\s+rate=['"]([\d.]+)['"]/g)) taux[m[1]] = m[2];
+    brut = JSON.stringify({ date: (/time=['"]([\d-]{10})['"]/.exec(xml) || [])[1] || '', taux: taux });
+    if (Object.keys(taux).length) cache.put('taux-bce', brut, 6 * 3600);
+  }
+  const lus = JSON.parse(brut);
+  if (!Object.prototype.hasOwnProperty.call(lus.taux, d.devise)) throw new ErreurApi('INVALIDE', 'Pas de taux officiel pour cette monnaie. Saisis-le toi-même.');
+  return { taux: lus.taux[d.devise], date: lus.date };
+}
+
+// ---------------------------------------------------------------------------
+// Dépenses et revenus qui reviennent
+// ---------------------------------------------------------------------------
+
 function creerOccurrences(ctx, jourCourant) {
-  ctx.tables.Recurrences.lignes.forEach((l) => {
+  repeter(ctx, 'Recurrences', 'Depenses', 'rec-', jourCourant, (r) => ({
+    nom: r.nom, description: r.description, montant: r.montant, categorie_id: r.categorie_id, espace: r.espace, paye_par: r.paye_par,
+    part_a: r.part_a, a_rembourser: r.a_rembourser, recurrence_id: r.id,
+  }));
+  repeter(ctx, 'Revenus_fixes', 'Revenus', 'rev-', jourCourant, (r) => ({
+    nom: r.nom, personne: r.personne, type: r.type, montant: r.montant, fixe_id: r.id,
+  }));
+}
+
+/** L'id est déterministe : deux téléphones ne peuvent pas créer deux fois le même mois. */
+function repeter(ctx, modeles, cible, prefixe, jourCourant, valeurs) {
+  const table = ctx.tables[cible];
+  ctx.tables[modeles].lignes.forEach((l) => {
     const r = l.v;
     if (r.supprime) return;
     let mois = r.debut.slice(0, 7);
     for (let garde = 0; garde < 240 && mois <= jourCourant.slice(0, 7); garde++, mois = moisSuivant(mois)) {
+      if (r.mois && Number(mois.slice(5, 7)) !== r.mois) continue;
       const jour = mois + '-' + String(Math.min(r.jour, joursDuMois(mois))).padStart(2, '0');
       if (jour < r.debut || jour > jourCourant || (r.fin && jour > r.fin)) continue;
-      const id = 'rec-' + r.id + '-' + mois;
-      if (ctx.tables.Depenses.lignes.has(id) || ctx.tables.Depenses.abimees.has(id)) continue;
-      const v = {
-        id: id, rev: 1, modifie_le: ctx.maintenant, modifie_par: '', supprime: false,
-        date: jour, nom: r.nom, description: r.description, montant: r.montant, categorie_id: r.categorie_id,
-        espace: r.espace, paye_par: r.paye_par, part_a: r.part_a, voyage_id: '', a_rembourser: r.a_rembourser,
-        recurrence_id: r.id, cache_par: '',
-      };
-      ctx.tables.Depenses.lignes.set(id, { numero: 0, v: v, avant: {}, modifiee: true });
-      noter(ctx, id, '', 'Depenses', id, {}, v);
+      const id = prefixe + r.id + '-' + mois;
+      if (table.lignes.has(id) || table.abimees.has(id)) continue;
+      const v = { id: id, rev: 1, modifie_le: ctx.maintenant, modifie_par: '', supprime: false };
+      Object.keys(SCHEMA[cible]).forEach((col) => { v[col] = defaut(SCHEMA[cible][col]); });
+      Object.assign(v, { date: jour }, valeurs(r));
+      table.lignes.set(id, { numero: 0, v: v, avant: {}, modifiee: true });
+      noter(ctx, id, '', cible, id, {}, v);
     }
   });
 }

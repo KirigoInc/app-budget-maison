@@ -3,14 +3,13 @@ import { NavMois } from '../../composants/calendrier';
 import { Icone } from '../../composants/icones';
 import { Segment } from '../../composants/ui';
 import { euros, somme } from '../../noyau/argent';
-import { net } from '../../noyau/calculs';
+import { horsBudget, net } from '../../noyau/calculs';
 import { aujourdhui, direJour, direMois, majuscule, moisDe } from '../../noyau/dates';
 import { etat } from '../../noyau/magasin';
 import { adresse, lireMois, memoriser } from '../../noyau/navigation';
 import type { Module } from '../../noyau/registre';
 import type { Depense, Espace } from '../../noyau/types';
 import { categorie, nomCategorie } from '../budgets';
-import { voyage } from '../voyages/donnees';
 import { Charges } from './Charges';
 import { chercher, depensesDuMois } from './donnees';
 import { optionsEspace } from './Formulaire';
@@ -30,14 +29,15 @@ function Depenses({ suite }: { suite: string[] }) {
 
   const duMois = depensesDuMois(mois, espace || undefined);
   const filtrees = duMois.filter((d) => !cat || (cat === 'aucune' ? !categorie(d.categorie_id) : d.categorie_id === cat));
-  // Comme dans les budgets et le bilan, une dépense de voyage ne compte pas dans sa catégorie.
-  const enVoyage = (d: Depense) => !!voyage(d.voyage_id);
-  const liste = cat ? filtrees.filter((d) => !enVoyage(d)) : filtrees;
-  const voyages = cat ? filtrees.filter(enVoyage) : [];
+  // Comme dans les budgets et le bilan, une dépense de voyage ou payée avec l'épargne ne compte pas dans sa catégorie.
+  const hors = (d: Depense) => horsBudget(etat.tables, d);
+  const liste = cat ? filtrees.filter((d) => !hors(d)) : filtrees;
+  const voyages = cat ? filtrees.filter((d) => hors(d) === 'voyages') : [];
+  const epargnees = cat ? filtrees.filter((d) => hors(d) === 'epargne') : [];
   const cherche = demande.trim() !== '';
   const trouvees = cherche ? chercher(etat.tables, demande, espace || undefined) : [];
   const total = (l: Depense[]) => somme(l, (d) => net(etat.tables, d));
-  const cle = (d: Depense) => (tri === 'cat' ? (enVoyage(d) ? 'Voyages' : nomCategorie(d.categorie_id)) : direJour(d.date));
+  const cle = (d: Depense) => (tri === 'cat' ? (hors(d) === 'voyages' ? 'Voyages' : hors(d) ? 'Payé avec l’épargne' : nomCategorie(d.categorie_id)) : direJour(d.date));
   const groupes = [...Map.groupBy(liste, cle)];
   if (tri === 'cat') groupes.sort((a, b) => total(b[1]) - total(a[1]));
   // Seules les catégories utiles ce mois-ci sont proposées.
@@ -68,7 +68,7 @@ function Depenses({ suite }: { suite: string[] }) {
     <>
       <div class="head">{titre}{recherche}
         <div style={{ marginTop: '8px' }}><NavMois mois={mois} max={courant} onChange={(m) => { setMois(m); memoriser('depenses', m, espace || 'tout', ...(cat ? [cat] : [])); }} /></div>
-        <p class="s" style={{ margin: '2px 0 14px' }}>{compte(liste)}, <b class="n">{euros(total(liste))}</b> après remboursements{voyages.length > 0 && ', hors voyages'}</p>
+        <p class="s" style={{ margin: '2px 0 14px' }}>{compte(liste)}, <b class="n">{euros(total(liste))}</b> après remboursements{voyages.length > 0 && ', hors voyages'}{epargnees.length > 0 && ', hors épargne'}</p>
         {espaces}</div>
       {(presentes.length > 0 || cat) && <div class="chips roll" role="group" aria-label="Filtrer par catégorie">
         <button aria-pressed={!cat} onClick={() => setCat('')}>Toutes</button>
@@ -81,6 +81,7 @@ function Depenses({ suite }: { suite: string[] }) {
           {groupes.map(([t, l]) => <div key={t}><h2 class="top">{t}{tri === 'cat' && <span class="n">{euros(total(l))}</span>}</h2>{lignes(l)}</div>)}
         </>}
         {voyages.length > 0 && <><h2 class="top">En voyage, hors budget<span class="n">{euros(total(voyages))}</span></h2>{lignes(voyages)}</>}
+        {epargnees.length > 0 && <><h2 class="top">Payé avec l’épargne, hors budget<span class="n">{euros(total(epargnees))}</span></h2>{lignes(epargnees)}</>}
         {!filtrees.length && <p style={{ marginTop: '28px' }}>Aucune dépense ici. Ajoute-en une avec le bouton +.</p>}
       </section>
     </>

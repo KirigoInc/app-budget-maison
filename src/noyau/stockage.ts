@@ -2,7 +2,7 @@ import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { Operation, Personne, Tables } from './types';
 
 export interface Session { jeton: string; personne: Personne }
-export interface Copie { tables: Tables; empreinte: string; alertes: string[] }
+export interface Copie { tables: Tables; empreinte: string; alertes: string[]; script?: number }
 
 interface Schema extends DBSchema {
   divers: { key: string; value: unknown };

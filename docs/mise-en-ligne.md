@@ -80,7 +80,7 @@ Ensuite, chaque modification fusionnée dans `main` est vérifiée puis publiée
 
 **Partager le classeur.** L'appli marche pour les deux sans partage. Si tu partages le classeur, la personne qui l'ouvre directement y verra tout, y compris les cadeaux cachés.
 
-**Mettre à jour le script.** Colle le nouveau `Code.gs`, enregistre, puis **Déployer > Gérer les déploiements**, crayon, Version : **Nouvelle version**, **Déployer**. Ne crée pas de nouveau déploiement : l'adresse changerait. Relance `installer` si la mise à jour le demande, elle ne supprime rien.
+**Mettre à jour le script.** Colle le nouveau `Code.gs`, enregistre, puis **Déployer > Gérer les déploiements**, crayon, Version : **Nouvelle version**, **Déployer**. Ne crée pas de nouveau déploiement : l'adresse changerait. Avant de déployer, relance `installer` si la mise à jour le demande : elle ajoute les onglets et les colonnes qui manquent, sans rien supprimer. L'appli et le script peuvent être mis à jour dans n'importe quel ordre : tant que le script est l'ancien, l'appli masque les fonctions qu'il ne connaît pas.
 
 **Revenir en arrière.** Dans le classeur : **Fichier > Historique des versions**. L'appli propose aussi un export CSV des dépenses dans Réglages.
 
@@ -95,5 +95,6 @@ Ensuite, chaque modification fusionnée dans `main` est vérifiée puis publiée
 | « Le script répond, mais sa configuration est incomplète. » | Une propriété du script manque, ou `installer` n'a pas été exécutée. |
 | La page du script demande une connexion Google | L'accès du déploiement n'est pas « Tout le monde ». Corrige-le dans Gérer les déploiements. |
 | « Ce compte Google n'a pas accès à ce budget. » | L'adresse ne correspond ni à `EMAIL_A` ni à `EMAIL_B`. |
+| « La colonne … manque » ou « L'onglet … manque » | Exécute `installer` depuis l'éditeur du script. |
 | Le workflow est vert mais « publier » est ignoré | Les variables manquent, ou le lancement n'est pas sur `main`. |
 | « publier » échoue sur Pages | La source de Pages n'est pas GitHub Actions. |

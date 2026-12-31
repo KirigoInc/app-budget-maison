@@ -4,7 +4,7 @@ import { appeler, ErreurApi } from './api';
 import { completer, rejouer } from './rejeu';
 import * as stockage from './stockage';
 import type { Copie, Session } from './stockage';
-import { tablesVides, type Champs, type Ligne, type NomTable, type Operation, type Personne, type Tables } from './types';
+import { CHAMPS_V2, tablesVides, type Champs, type Ligne, type NomTable, type Operation, type Personne, type Tables } from './types';
 
 export type EtatSync = 'a_jour' | 'envoi' | 'hors_ligne' | 'erreur';
 export interface Message { texte: string; annuler?: () => void; urgent?: boolean }
@@ -20,6 +20,8 @@ export const etat = {
   sync: 'envoi' as EtatSync,
   erreur: '',
   alertes: [] as string[],
+  /** Version du script, telle qu'il l'annonce. Un script d'avant cette annonce vaut 1. */
+  script: 1,
   message: null as Message | null,
 };
 let copie: Copie = { tables: tablesVides(), empreinte: '', alertes: [] };
@@ -39,6 +41,8 @@ export function useEtat() {
 }
 const recalculer = () => { etat.tables = rejouer(copie.tables, etat.file); };
 
+/** Vrai quand le script collé dans le classeur connaît les fonctions du lot 2. */
+export const complet = () => etat.script >= 2;
 export const moi = (): Personne => etat.session?.personne ?? 'A';
 export const autre = (p: Personne = moi()): Personne => (p === 'A' ? 'B' : 'A');
 export const nomDe = (p: Personne) => etat.tables.Reglages.find((r) => r.cle === 'nom_' + p.toLowerCase())?.valeur || 'Personne ' + p;
@@ -93,12 +97,20 @@ function inverser(ops: Brouillon[], avant: Tables): Brouillon[] {
   }).reverse();
 }
 
+/** Retire ce qu'un ancien script refuserait. Les écrans concernés sont masqués : rien de saisi n'est perdu. */
+function adapter(b: Brouillon): Brouillon {
+  const inconnus = complet() ? undefined : CHAMPS_V2[b.table];
+  if (!inconnus) return b;
+  const sans = (o?: Record<string, unknown>) => o && Object.fromEntries(Object.entries(o).filter(([c]) => !inconnus.includes(c)));
+  return { ...b, ...(b.champs && { champs: sans(b.champs) }), ...(b.base && { base: sans(b.base) }) };
+}
+
 /**
  * Enregistre des modifications liées : elles seront acceptées ou refusées ensemble.
  * Renvoie la fonction qui les annule.
  */
 export function modifier(brouillons: (Brouillon | null)[]): () => void {
-  const utiles = brouillons.filter((b) => b !== null);
+  const utiles = brouillons.filter((b) => b !== null).map(adapter);
   if (!utiles.length) return () => undefined;
   const inverse = inverser(utiles, etat.tables);
   const groupe = utiles.length > 1 ? nouvelId() : undefined;
@@ -118,6 +130,7 @@ let ecritures: Promise<unknown> = Promise.resolve();
 
 interface Resultat { opId: string; etat: 'ok' | 'deja' | 'refuse' | 'supprime'; message?: string; conflit?: { champs: string[]; par: Personne } }
 interface ReponseSync {
+  version?: number;
   personne: Personne; empreinte: string; inchange?: true; resultats: Resultat[]; alertes?: string[];
   donnees?: Partial<Record<NomTable, object[]>>;
 }
@@ -151,11 +164,12 @@ export async function synchroniser(): Promise<void> {
       });
       // Déconnexion pendant l'appel : cette réponse ne concerne plus personne.
       if (etat.session !== session) return;
-      if (r.donnees) copie = { tables: completer(r.donnees), empreinte: r.empreinte, alertes: r.alertes ?? [] };
+      if (r.donnees) copie = { tables: completer(r.donnees), empreinte: r.empreinte, alertes: r.alertes ?? [], script: r.version ?? 1 };
       const recus = new Set(r.resultats.map((x) => x.opId));
       await stockage.confirmer(recus, r.donnees ? copie : undefined);
       etat.file = etat.file.filter((op) => !recus.has(op.opId));
       etat.alertes = copie.alertes;
+      etat.script = copie.script ?? 1;
       etat.charge = true;
       etat.erreur = '';
       echecs = 0;
@@ -200,7 +214,11 @@ export async function demarrer() {
   const [session, sauvee, file] = await Promise.all([
     stockage.lire<Session | null>('session'), stockage.lire<Copie>('copie'), stockage.lireFile(),
   ]);
-  if (sauvee) { copie = sauvee; etat.charge = true; etat.alertes = sauvee.alertes; }
+  if (sauvee) {
+    // Une copie écrite par une version précédente de l'appli n'a pas les tables ajoutées depuis.
+    copie = { ...sauvee, tables: completer(sauvee.tables) };
+    Object.assign(etat, { charge: true, alertes: sauvee.alertes, script: sauvee.script ?? 1 });
+  }
   etat.session = session ?? null;
   etat.file = file;
   recalculer();
@@ -232,7 +250,7 @@ export async function ouvrirSession(session: Session) {
 async function viderLocal() {
   await stockage.toutEffacer();
   copie = { tables: tablesVides(), empreinte: '', alertes: [] };
-  Object.assign(etat, { file: [], charge: false, alertes: [], message: null });
+  Object.assign(etat, { file: [], charge: false, alertes: [], script: 1, message: null });
   recalculer();
 }
 

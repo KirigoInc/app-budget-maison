@@ -39,6 +39,7 @@ export function empechement(s: Saisie, d: Depense | undefined, p: Personne): str
   if (d.espace === 'commun') return 'Une dépense commune ne peut pas être cachée. Passe-la d’abord en dépense perso.';
   if (d.espace !== p) return 'Cette dépense est dans l’espace de l’autre : elle ne peut pas être cachée.';
   if (d.a_rembourser || d.recurrence_id) return 'Une dépense mensuelle ou remboursée par l’entreprise ne peut pas être cachée.';
+  if (d.epargne_id) return 'Une dépense payée avec l’épargne ne peut pas être cachée.';
   return '';
 }
 
