@@ -11,11 +11,13 @@ const montant = (c: number) => (c / 100).toFixed(2).replace('.', ',');
 export function csvDepenses(t: Tables, nom = nomDe) {
   const categorie = new Map(t.Categories.map((c) => [c.id, c.nom]));
   const voyage = new Map(t.Voyages.map((v) => [v.id, v.nom]));
+  const epargne = new Map(t.Epargne.map((e) => [e.id, e.nom]));
   const lignes = parDate(t.Depenses).map((d) => [
     d.date, texte(d.nom), texte(d.description), texte(categorie.get(d.categorie_id) ?? ''), texte(d.espace === 'commun' ? 'Commun' : nom(d.espace)),
     texte(d.paye_par ? nom(d.paye_par) : ''), montant(d.montant), montant(partDe(d, 'A')), montant(partDe(d, 'B')), montant(rembourse(t, d.id)), texte(voyage.get(d.voyage_id) ?? ''),
+    d.montant_devise ? montant(d.montant_devise) : '', texte(d.devise), texte(epargne.get(d.epargne_id) ?? ''),
   ].join(';'));
-  const tetes = ['Date', 'Nom', 'Description', 'Catégorie', 'Espace', 'Payé par', 'Montant', 'Part de ' + nom('A'), 'Part de ' + nom('B'), 'Remboursé', 'Voyage'];
+  const tetes = ['Date', 'Nom', 'Description', 'Catégorie', 'Espace', 'Payé par', 'Montant', 'Part de ' + nom('A'), 'Part de ' + nom('B'), 'Remboursé', 'Voyage', 'Montant d’origine', 'Monnaie', 'Payé avec l’épargne'];
   return '\ufeff' + [tetes.map(texte).join(';'), ...lignes].join('\r\n') + '\r\n';
 }
 

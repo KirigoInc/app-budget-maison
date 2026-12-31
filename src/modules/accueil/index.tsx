@@ -3,7 +3,7 @@ import { NavMois } from '../../composants/calendrier';
 import { Icone, Pastille } from '../../composants/icones';
 import { Anneau, Segment } from '../../composants/ui';
 import { euros, eurosRonds, somme } from '../../noyau/argent';
-import { aVenir, aVenirPour, budgetDuMois, communDe, epargneDe, persoDe, resteDe, revenusDe } from '../../noyau/calculs';
+import { attendusDe, aVenir, aVenirPour, budgetDuMois, communDe, epargneDe, persoDe, resteDe, revenusDe, surEpargneDe } from '../../noyau/calculs';
 import { aujourdhui, moisDe } from '../../noyau/dates';
 import { etat, nomDe } from '../../noyau/magasin';
 import { adresse, aller, lireMois, memoriser } from '../../noyau/navigation';
@@ -15,7 +15,9 @@ import { ListeAVenir } from '../depenses/Charges';
 import { depensesDuMois } from '../depenses/donnees';
 import { optionsEspace } from '../depenses/Formulaire';
 import { LigneDepense } from '../depenses/Ligne';
-import { LigneRevenu, revenusDuMois } from '../revenus';
+import { CarteCompte } from '../epargne';
+import { LigneRevenu } from '../revenus';
+import { revenusDuMois } from '../revenus/donnees';
 
 function Accueil({ suite }: { suite: string[] }) {
   const courant = moisDe(aujourdhui());
@@ -64,6 +66,7 @@ function Commun({ mois, entete }: { mois: string; entete: preact.JSX.Element }) 
         {b.categories.map((c) => <LigneBudget key={c.categorie.id} icone={c.categorie.icone} nom={c.categorie.nom} depense={c.depense} budget={c.budget} prevu={somme(charges.filter((r) => r.categorie_id === c.categorie.id), (r) => r.montant)} vers={adresse('depenses', mois, 'commun', c.categorie.id)} />)}
         {b.sansCategorie > 0 && <LigneBudget icone="divers" nom="Sans catégorie" depense={b.sansCategorie} budget={0} vers={adresse('depenses', mois, 'commun', 'aucune')} />}
         {b.voyages > 0 && <a class="cat" href={adresse('voyages')}><Pastille nom="carte" /><div><span><b>Voyages</b><b class="n">{euros(b.voyages)}</b></span><small>Hors budgets du mois</small></div></a>}
+        {b.epargne > 0 && <a class="cat" href={adresse('projets')}><Pastille nom="epargne" /><div><span><b>Payé avec l’épargne</b><b class="n">{euros(b.epargne)}</b></span><small>Hors budgets du mois</small></div></a>}
         </div>
       </section>
     </>
@@ -72,11 +75,17 @@ function Commun({ mois, entete }: { mois: string; entete: preact.JSX.Element }) 
 
 function Perso({ personne: p, mois, entete }: { personne: Personne; mois: string; entete: preact.JSX.Element }) {
   const t = etat.tables;
-  const [revenus, perso, commun, epargne] = [revenusDe, persoDe, communDe, epargneDe].map((f) => f(t, p, mois)) as [number, number, number, number];
-  const sorties = perso + commun + epargne;
+  const [recu, perso, commun, epargne] = [revenusDe, persoDe, communDe, epargneDe].map((f) => f(t, p, mois)) as [number, number, number, number];
+  const sorties = perso + commun + Math.max(0, epargne);
   const auj = aujourdhui();
   const prevu = mois === moisDe(auj) ? aVenirPour(t, p, auj) : 0;
-  const reste = resteDe(t, p, mois) - prevu;
+  const attendu = mois === moisDe(auj) ? somme(attendusDe(t, p, auj), (x) => x.fixe.montant) : 0;
+  const revenus = recu + attendu;
+  const reste = resteDe(t, p, mois) - prevu + attendu;
+  const surEpargne = surEpargneDe(t, p, mois);
+  const b = budgetDuMois(t, mois, p);
+  const charges = mois === moisDe(auj) ? aVenir(t, auj).map((x) => x.charge).filter((r) => r.espace === p) : [];
+  const budgets = b.categories.filter((c) => c.budget > 0);
   const recus = revenusDuMois(p, mois);
   return (
     <>
@@ -84,14 +93,19 @@ function Perso({ personne: p, mois, entete }: { personne: Personne; mois: string
         {revenus ? <><div><p>Il reste à {nomDe(p)}</p><p class="big n">{eurosRonds(reste)}</p><small>{euros(sorties)} sortis{prevu > 0 && ` et ${euros(prevu)} à venir,`} sur {euros(revenus)}</small></div><Anneau valeur={sorties + prevu} max={revenus} alerte={reste < 0} /></>
           : <div><p>Sorties du mois</p><p class="big n">{eurosRonds(sorties)}</p><small>Ajoute un revenu pour voir ce qu’il reste.</small></div>}</div>
         <div class="lines">
-          <div><span>Revenus</span><b class="n">{euros(revenus)}</b></div>
+          <div><span>Revenus</span><b class="n">{euros(recu)}</b></div>
+          {attendu > 0 && <div><span>Revenus attendus</span><b class="n">{euros(attendu)}</b></div>}
           <div><span>Dépenses perso</span><b class="n">− {euros(perso)}</b></div>
           <div><span>Sa part du commun</span><b class="n">− {euros(commun)}</b></div>
           {prevu > 0 && <div><span>Charges fixes à venir</span><b class="n">− {euros(prevu)}</b></div>}
-          {epargne > 0 && <div><span>Mis de côté</span><b class="n">− {euros(epargne)}</b></div>}
+          {epargne !== 0 && <div><span>{epargne > 0 ? 'Mis de côté' : 'Repris sur l’épargne'}</span><b class="n">{epargne > 0 ? '−' : '+'} {euros(Math.abs(epargne))}</b></div>}
         </div>
+        {surEpargne > 0 && <p class="s aide">En plus, {euros(surEpargne)} payés avec de l’argent déjà épargné.</p>}
       </div></div>
-      <section><h2>Revenus</h2>{recus.length ? <div class="bulle liste">{recus.map((r) => <LigneRevenu key={r.id} revenu={r} />)}</div> : <p class="s">Aucun revenu ce mois-ci.</p>}</section>
+      <section><CarteCompte personne={p} />
+        {budgets.length > 0 && <><h2 class="top">Budget de {nomDe(p)}<a class="s" href={adresse('categories')}>Modifier</a></h2><div class="bulle liste">{budgets.map((c) => (
+          <LigneBudget key={c.categorie.id} icone={c.categorie.icone} nom={c.categorie.nom} depense={c.depense} budget={c.budget} prevu={somme(charges.filter((r) => r.categorie_id === c.categorie.id), (r) => r.montant)} vers={adresse('depenses', mois, p, c.categorie.id)} />))}</div></>}
+        <h2>Revenus</h2>{recus.length ? <div class="bulle liste">{recus.map((r) => <LigneRevenu key={r.id} revenu={r} />)}</div> : <p class="s">Aucun revenu ce mois-ci.</p>}</section>
     </>
   );
 }

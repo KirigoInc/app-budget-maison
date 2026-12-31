@@ -26,6 +26,8 @@ const TRACES = {
   enfant: 'M12 8a3 3 0 1 0 0-.01M6 20c0-5 3-8 6-8s6 3 6 8',
   animal: 'M6 10h.01M10 6h.01M14 6h.01M18 10h.01M12 11c-3 0-5 3-5 5s2 3 5 3 5-1 5-3-2-5-5-5z',
   maison: 'M6 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3M3 13a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v5H3zM6 18v2M18 18v2',
+  mot: 'M4 5h16v11H11l-5 4v-4H4zM8 9h8M8 12h5',
+  epargne: 'M4 8h16v11H4zM4 8l3-4h10l3 4M12 11v5M9.5 13.5h5',
   impots: 'M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7',
   sport: 'M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12',
 } as const;

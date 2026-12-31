@@ -3,7 +3,7 @@ import { Champ, Feuille, Retour } from '../../composants/ui';
 import { lireMontant } from '../../noyau/argent';
 import { revenusDe } from '../../noyau/calculs';
 import { ajouterMois, aujourdhui, deMois, dire, moisDe } from '../../noyau/dates';
-import { annoncer, etat, moi, modifier, nomDe, poser, seDeconnecter, synchroniser, trouver } from '../../noyau/magasin';
+import { annoncer, complet, etat, moi, modifier, nomDe, poser, seDeconnecter, synchroniser, trouver } from '../../noyau/magasin';
 import { adresse } from '../../noyau/navigation';
 import type { Module } from '../../noyau/registre';
 import { appareils, creerCode, revoquer, type Appareil } from '../../noyau/session';
@@ -22,6 +22,8 @@ function Reglages() {
       <section>
         <p class="s">Connecté en tant que {nomDe(moi())}.</p>
         <Installer />
+        {etat.charge && !complet() && <div class="encart" style={{ background: 'var(--carte)', marginTop: '14px' }}><p><b>Mise à jour du script à faire</b></p>
+          <p class="s">Le compte épargne, les salaires automatiques, les mots, les devises et le dossier Logement apparaîtront quand le nouveau script sera collé dans votre fichier Google Sheets.</p></div>}
         {etat.alertes.length > 0 && <>
           <h2>À corriger dans le fichier</h2>
           <p class="s">Ces lignes du Google Sheets sont ignorées tant qu’elles sont illisibles.</p>

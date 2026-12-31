@@ -3,6 +3,9 @@ import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { createHash, createHmac, createSign, generateKeyPairSync, randomUUID } from 'node:crypto';
 
+/** Extrait du fichier quotidien de la Banque centrale européenne, dans sa forme exacte. */
+const TAUX_BCE = "<Cube><Cube time='2026-12-24'><Cube currency='USD' rate='1.0662'/><Cube currency='THB' rate='36.224'/></Cube></Cube>";
+
 const signes = (tampon) => Array.from(tampon, (o) => (o > 127 ? o - 256 : o));
 
 class FausseFeuille {
@@ -83,7 +86,7 @@ export function creerFauxGoogle({ clientId = 'client-test', emailA = 'alice@exam
       put: (k, v, s) => { cache.set(k, { v, fin: FausseDate.now() + s * 1000 }); },
       remove: (k) => { cache.delete(k); },
     }) },
-    UrlFetchApp: { fetch: () => { etat.telechargements++; return {
+    UrlFetchApp: { fetch: (url) => { etat.telechargements++; if (url.includes('ecb.europa.eu')) return { getResponseCode: () => 200, getContentText: () => TAUX_BCE }; return {
       getResponseCode: () => 200, getContentText: () => JSON.stringify({ keys: [jwk] }), getHeaders: () => ({ 'Cache-Control': 'public, max-age=20000' }),
     }; } },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: (t) => ({ t, setMimeType() { return this; }, getContent() { return t; } }) },

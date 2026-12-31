@@ -3,6 +3,7 @@ import { ajouterMois, aujourdhui, moisDe } from '../../noyau/dates';
 import { delier } from '../../noyau/liens';
 import { etat, modifier, nouvelId, poser, retirer, trouver } from '../../noyau/magasin';
 import { lirePart } from './partage';
+import { motsDe } from '../mots/donnees';
 import type { Champs, Depense, Espace, Recurrence, Tables } from '../../noyau/types';
 
 /** Part de A en % sur une nouvelle dépense commune. */
@@ -26,8 +27,8 @@ export function nomsFrequents(n = 6) {
   return [...vus.values()].sort((a, b) => b.fois - a.fois).slice(0, n);
 }
 
-/** Charges fixes encore actives, dans l'ordre du mois. */
-export const chargesFixes = () => etat.tables.Recurrences.filter((r) => !r.fin).sort((a, b) => a.jour - b.jour || a.nom.localeCompare(b.nom));
+/** Charges fixes encore actives, dans l'ordre où elles tombent. */
+export const chargesFixes = () => etat.tables.Recurrences.filter((r) => !r.fin).sort((a, b) => a.mois - b.mois || a.jour - b.jour || a.nom.localeCompare(b.nom));
 
 /** Compare sans tenir compte des accents ni des majuscules. */
 const simplifier = (x: string) => x.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -48,16 +49,19 @@ export function recurrenceActive(d?: Depense): Recurrence | undefined {
   return r && !r.fin ? r : undefined;
 }
 
+/** Changer le rythme d'une charge la fait repartir d'aujourd'hui : sinon le script rattraperait les mois passés. */
+export const moisAnnuel = (r: Recurrence, mois: number) => (mois === r.mois ? {} : { mois, debut: aujourdhui() });
+
 export type SaisieDepense = Omit<Champs<'Depenses'>, 'recurrence_id'> & { date: string };
 export interface Mensuel { actif: boolean; /** Reporter les changements sur les mois à venir. */ suivants: boolean }
 
 /** Prépare l'enregistrement d'une dépense et de son modèle mensuel. À passer à `modifier`. */
 export function preparerDepense(ancienne: Depense | undefined, champs: SaisieDepense, mensuel: Mensuel) {
+  const active = recurrenceActive(ancienne);
   const modele = () => {
     const { nom, description, montant, categorie_id, espace, paye_par, part_a, a_rembourser, date } = champs;
-    return { nom, description, montant, categorie_id, espace, paye_par, part_a, a_rembourser, jour: Number(date.slice(8)) };
+    return { nom, description, montant, categorie_id, espace, paye_par, part_a, a_rembourser, jour: Number(date.slice(8)), ...(active?.mois && moisAnnuel(active, Number(date.slice(5, 7)))) };
   };
-  const active = recurrenceActive(ancienne);
   if (!ancienne) {
     if (!mensuel.actif) return { id: nouvelId(), ops: (id: string) => [poser('Depenses', id, champs)] };
     const rec = nouvelId();
@@ -81,6 +85,6 @@ export function enregistrerDepense(...args: Parameters<typeof preparerDepense>) 
 export function supprimerDepense(d: Depense, arreter = false) {
   const active = recurrenceActive(d);
   return modifier([
-    arreter && active ? poser('Recurrences', active.id, { fin: aujourdhui() }) : null, ...delier('Depenses', d.id), retirer('Depenses', d.id),
+    arreter && active ? poser('Recurrences', active.id, { fin: aujourdhui() }) : null, ...delier('Depenses', d.id), ...motsDe(d.id).map((m) => retirer('Mots', m.id)), retirer('Depenses', d.id),
   ]);
 }

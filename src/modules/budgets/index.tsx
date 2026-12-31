@@ -3,7 +3,7 @@ import { fermerFeuille, montrer } from '../../composants/feuilles';
 import { Icone, ICONES_CATEGORIE, Pastille, teinte } from '../../composants/icones';
 import { Barre, Champ, Feuille, Retour } from '../../composants/ui';
 import { euros, lireMontant, montantSaisi, somme } from '../../noyau/argent';
-import { annoncer, etat, modifier, nouvelId, poser } from '../../noyau/magasin';
+import { annoncer, complet, etat, modifier, nomDe, nouvelId, poser } from '../../noyau/magasin';
 import { adresse } from '../../noyau/navigation';
 import type { Module } from '../../noyau/registre';
 import type { Categorie } from '../../noyau/types';
@@ -29,6 +29,9 @@ export function LigneBudget({ icone, nom, depense, budget, prevu = 0, vers }: {
   );
 }
 
+const direBudgets = (c: Categorie) => ([['à deux', c.budget], [nomDe('A'), c.budget_a], [nomDe('B'), c.budget_b]] as const)
+  .filter(([, b]) => b).map(([qui, b]) => `${euros(b!)} ${qui}`).join(', ') || 'Sans budget';
+
 function Categories() {
   const actives = categoriesActives();
   const archivees = etat.tables.Categories.filter((c) => c.archivee);
@@ -37,12 +40,12 @@ function Categories() {
   return (
     <>
       <div class="head"><Retour vers={adresse('accueil')}>Accueil</Retour><h1>Catégories et budgets</h1>
-        <p class="s">Le budget est mensuel et concerne les dépenses communes, hors voyages. Total : <b class="n">{euros(somme(actives, (c) => c.budget ?? 0))}</b></p></div>
+        <p class="s">Les budgets sont mensuels, hors voyages et hors épargne. Total commun : <b class="n">{euros(somme(actives, (c) => c.budget ?? 0))}</b></p></div>
       <section>
         <div class="bulle liste">{actives.map((c, i) => (
           <div class="row" key={c.id}>
             <Pastille nom={c.icone} />
-            <span><b>{c.nom}</b><small>{c.budget ? euros(c.budget) + ' par mois' : 'Sans budget'}</small></span>
+            <span><b>{c.nom}</b><small>{direBudgets(c)}</small></span>
             {i > 0 && <button class="rond" aria-label={`Monter ${c.nom}`} onClick={() => echanger(i, i - 1)}><Icone nom="haut" /></button>}
             <button class="sec" onClick={() => montrer(() => <FicheCategorie categorie={c} />)} aria-label={`Modifier ${c.nom}`}>Modifier</button>
           </div>
@@ -60,16 +63,17 @@ function Categories() {
 function FicheCategorie({ categorie: c }: { categorie?: Categorie }) {
   const [nom, setNom] = useState(c?.nom ?? '');
   const [icone, setIcone] = useState(c?.icone ?? 'divers');
-  const [budget, setBudget] = useState(montantSaisi(c?.budget ?? null));
-  const [erreur, setErreur] = useState<{ nom?: string; budget?: string }>({});
+  const [budgets, setBudgets] = useState([c?.budget, c?.budget_a, c?.budget_b].map((b) => montantSaisi(b ?? null)));
+  const [erreur, setErreur] = useState<{ nom?: string; budget?: number }>({});
   const enregistrer = (e: Event) => {
     e.preventDefault();
-    const montant = budget.trim() ? lireMontant(budget) : null;
-    const err = { ...(!nom.trim() && { nom: 'Donne un nom à cette catégorie.' }), ...(budget.trim() && montant === null && { budget: 'Ce montant n’est pas lisible.' }) };
+    const montants = budgets.map((b) => (b.trim() ? lireMontant(b) : null));
+    const illisible = budgets.findIndex((b, i) => b.trim() && montants[i] === null);
+    const err = { ...(!nom.trim() && { nom: 'Donne un nom à cette catégorie.' }), ...(illisible >= 0 && { budget: illisible }) };
     setErreur(err);
     if (Object.keys(err).length) return;
     const ordre = Math.max(0, ...etat.tables.Categories.map((x) => x.ordre)) + 1;
-    const annuler = modifier([poser('Categories', c?.id ?? nouvelId(), { nom: nom.trim(), icone, budget: montant || null, ...(!c && { ordre }) })]);
+    const annuler = modifier([poser('Categories', c?.id ?? nouvelId(), { nom: nom.trim(), icone, budget: montants[0] || null, budget_a: montants[1] || null, budget_b: montants[2] || null, ...(!c && { ordre }) })]);
     fermerFeuille();
     annoncer(c ? 'Catégorie modifiée' : 'Catégorie ajoutée', annuler);
   };
@@ -77,7 +81,9 @@ function FicheCategorie({ categorie: c }: { categorie?: Categorie }) {
     <Feuille titre={c ? 'Modifier la catégorie' : 'Ajouter une catégorie'} onFermer={fermerFeuille}>
       <form onSubmit={enregistrer}>
         <Champ titre="Nom" value={nom} onInput={setNom} maxLength={20} erreur={erreur.nom} autoFocus={!c} />
-        <Champ titre="Budget par mois, en euros" value={budget} onInput={setBudget} inputMode="decimal" placeholder="Facultatif" erreur={erreur.budget} />
+        {(complet() ? ['Budget commun par mois, en euros', `Budget de ${nomDe('A')}`, `Budget de ${nomDe('B')}`] : ['Budget commun par mois, en euros']).map((titre, i) => (
+          <Champ key={i} titre={titre} value={budgets[i]!} onInput={(b) => setBudgets(budgets.map((x, k) => (k === i ? b : x)))} inputMode="decimal" placeholder="Facultatif"
+            erreur={erreur.budget === i ? 'Ce montant n’est pas lisible.' : undefined} />))}
         <div><small>Icône</small><div class="cg d6" role="group" aria-label="Icône">{ICONES_CATEGORIE.map((n) => (
           <button type="button" key={n} aria-pressed={n === icone} aria-label={n} onClick={() => setIcone(n)}><Icone nom={n} /></button>))}</div></div>
         <div class="act">
