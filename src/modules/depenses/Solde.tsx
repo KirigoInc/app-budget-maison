@@ -4,7 +4,7 @@ import { Icone, Pastille } from '../../composants/icones';
 import { GrandMontant } from '../../composants/montant';
 import { Barre, Feuille, Segment } from '../../composants/ui';
 import { euros, lireMontant, montantSaisi } from '../../noyau/argent';
-import { detailSolde, parDate, solde } from '../../noyau/calculs';
+import { detailSolde, estDepart, parDate, PREFIXE_DEPART, solde } from '../../noyau/calculs';
 import { aujourdhui, dire, direJour } from '../../noyau/dates';
 import { iconeCategorie } from '../budgets';
 import { annoncer, autre, etat, modifier, nomDe, nouvelId, poser, retirer } from '../../noyau/magasin';
@@ -27,9 +27,6 @@ export function CarteSolde() {
 }
 
 const PERSONNES: Personne[] = ['A', 'B'];
-/** Un solde de départ est un règlement comme un autre pour le calcul. Son id le distingue, sans colonne de plus dans le fichier. */
-const PREFIXE_DEPART = 'depart-';
-const estDepart = (r: { id: string }) => r.id.startsWith(PREFIXE_DEPART);
 const LIGNES_VISIBLES = 15;
 
 /** Le calcul du solde : ce que chacun a avancé, puis le détail avec une colonne par personne. */

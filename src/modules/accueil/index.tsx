@@ -15,6 +15,7 @@ import { ListeAVenir } from '../depenses/Charges';
 import { depensesDuMois } from '../depenses/donnees';
 import { optionsEspace } from '../depenses/Formulaire';
 import { LigneDepense } from '../depenses/Ligne';
+import { CarteCourant } from '../compte';
 import { CarteCompte } from '../epargne';
 import { LigneRevenu } from '../revenus';
 import { revenusDuMois } from '../revenus/donnees';
@@ -102,7 +103,7 @@ function Perso({ personne: p, mois, entete }: { personne: Personne; mois: string
         </div>
         {surEpargne > 0 && <p class="s aide">En plus, {euros(surEpargne)} payés avec de l’argent déjà épargné.</p>}
       </div></div>
-      <section><CarteCompte personne={p} />
+      <section>{mois === moisDe(auj) && <CarteCourant personne={p} />}<CarteCompte personne={p} />
         {budgets.length > 0 && <><h2 class="top">Budget de {nomDe(p)}<a class="s" href={adresse('categories')}>Modifier</a></h2><div class="bulle liste">{budgets.map((c) => (
           <LigneBudget key={c.categorie.id} icone={c.categorie.icone} nom={c.categorie.nom} depense={c.depense} budget={c.budget} prevu={somme(charges.filter((r) => r.categorie_id === c.categorie.id), (r) => r.montant)} vers={adresse('depenses', mois, p, c.categorie.id)} />))}</div></>}
         <h2>Revenus</h2>{recus.length ? <div class="bulle liste">{recus.map((r) => <LigneRevenu key={r.id} revenu={r} />)}</div> : <p class="s">Aucun revenu ce mois-ci.</p>}</section>

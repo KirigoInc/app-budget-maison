@@ -34,6 +34,14 @@ for (const theme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Ajouter un revenu fixe' }).click();
     await analyser('revenu fixe');
     await page.getByRole('button', { name: 'Fermer' }).click();
+    await page.goto('./#/accueil/A');
+    for (const bouton of ['Noter mon solde', 'Recaler']) {
+      await page.getByRole('button', { name: bouton }).click();
+      await page.getByLabel('Montant en euros').fill('1000');
+      await analyser(bouton);
+      await page.getByRole('button', { name: 'Enregistrer' }).click();
+    }
+    await analyser('compte courant');
     await page.goto('./#/epargne/compte-A');
     await page.getByRole('button', { name: 'Transférer' }).click();
     await analyser('transférer');
