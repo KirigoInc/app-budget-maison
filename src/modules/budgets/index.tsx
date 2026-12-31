@@ -14,13 +14,17 @@ export const nomCategorie = (id: string) => categorie(id)?.nom ?? 'Sans catégor
 export const iconeCategorie = (id: string) => categorie(id)?.icone || 'divers';
 
 /** Une ligne « catégorie, reste, barre » de l'accueil. */
-export function LigneBudget({ icone, nom, depense, budget, vers }: { icone: string; nom: string; depense: number; budget: number; vers: string }) {
-  const depasse = budget > 0 && depense > budget;
+export function LigneBudget({ icone, nom, depense, budget, prevu = 0, vers }: {
+  icone: string; nom: string; depense: number; budget: number; /** Charges fixes encore à venir. */ prevu?: number; vers: string;
+}) {
+  const engage = depense + prevu;
+  const depasse = budget > 0 && engage > budget;
   return (
     <a class={'cat' + teinte(icone)} href={vers}><Pastille nom={icone} /><div>
       <span><b>{nom}</b><span class={'n' + (depasse ? ' over' : '')}>
-        {!budget ? euros(depense) : depasse ? `dépassé de ${euros(depense - budget)}` : `reste ${euros(budget - depense)}`}</span></span>
-      {budget > 0 && <Barre valeur={depense} max={budget} alerte={depasse} />}
+        {!budget ? euros(depense) : depense > budget ? `dépassé de ${euros(depense - budget)}` : depasse ? `dépassera de ${euros(engage - budget)}` : `reste ${euros(budget - engage)}`}</span></span>
+      {budget > 0 && <Barre valeur={engage} max={budget} alerte={depasse} />}
+      {prevu > 0 && <small>{euros(prevu)} de charges fixes à venir</small>}
     </div></a>
   );
 }

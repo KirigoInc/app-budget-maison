@@ -54,7 +54,7 @@ test('déconnecte un autre appareil', async ({ connecte, google }) => {
 test('ne montre rien du compte précédent à un autre compte', async ({ connecte, google }) => {
   google.enLigne = false;
   await connecte.goto('./#/reglages');
-  await connecte.getByRole('button', { name: /modifier/ }).click();
+  await connecte.getByRole('button', { name: 'Alice et Bob : modifier' }).click();
   await connecte.getByLabel('Première personne').fill('Alix');
   await connecte.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(connecte.getByText('Hors ligne, 1 modification à envoyer')).toBeVisible();

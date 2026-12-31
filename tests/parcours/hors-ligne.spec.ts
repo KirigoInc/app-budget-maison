@@ -11,7 +11,7 @@ test('s’ouvre et enregistre sans réseau, puis envoie une seule fois', async (
   await page.reload();
   await expect(page.getByText('Hors ligne')).toBeVisible();
   await page.goto('./#/reglages');
-  await page.getByRole('button', { name: /modifier/ }).click();
+  await page.getByRole('button', { name: 'Alice et Bob : modifier' }).click();
   await page.getByLabel('Deuxième personne').fill('Bobby');
   await page.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(page.getByText('Hors ligne, 1 modification à envoyer')).toBeVisible();

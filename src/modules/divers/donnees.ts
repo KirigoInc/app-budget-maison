@@ -3,7 +3,8 @@ import { aujourdhui } from '../../noyau/dates';
 import { etat, modifier, moi, nouvelId, poser, retirer } from '../../noyau/magasin';
 import type { Depense, Espace, EtatLigne, Personne, Projet, ProjetLigne, Tables } from '../../noyau/types';
 import { categoriesActives } from '../budgets';
-import { depense } from '../depenses/donnees';
+import { depense, partDefaut } from '../depenses/donnees';
+import { partA, reglageDefaut } from '../depenses/partage';
 
 export const projet = (id: string) => etat.tables.Projets.find((p) => p.id === id);
 export const lignesDuProjet = (id: string) => etat.tables.Projet_lignes.filter((l) => l.projet_id === id);
@@ -61,7 +62,7 @@ export function enregistrerLigne(p: { id: string; modele: Projet['modele']; nom:
     ops.push(poser('Depenses', depense_id, {
       date: aujourdhui(), nom: (cadeau ? 'Cadeau pour ' + s.pour_qui : s.quoi).slice(0, 60), description: cadeau ? s.quoi : p.nom,
       categorie_id: (cats.find((c) => c.id === (cadeau ? 'cadeaux' : 'divers')) ?? cats[0])?.id ?? '',
-      montant: s.prix, espace, paye_par: espace === 'commun' ? moi() : espace, part_a: espace === 'commun' ? Math.round(s.prix / 2) : 0, cache_par,
+      montant: s.prix, espace, paye_par: espace === 'commun' ? moi() : espace, part_a: espace === 'commun' ? partA(s.prix, reglageDefaut(partDefaut())) : 0, cache_par,
     }));
   }
   ops.push(poser('Projet_lignes', ancienne?.id ?? nouvelId(), {
