@@ -1,0 +1,19 @@
+name: Mettre en ligne
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: livraison
+  cancel-in-progress: false
+jobs:
+  # La branche livraison pointe sur exactement le commit essayé : rien n'est reconstruit.
+  enligne:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with: { ref: livraison-test }
+      - run: |
+          echo "Mise en ligne de $(cat VERSION)"
+          git push --force origin HEAD:refs/heads/livraison

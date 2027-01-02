@@ -1,0 +1,10 @@
+/* Variante d'essai seulement (VITE_ESSAI=1). Le bandeau prend sa propre ligne et la marge haute du téléphone. */
+body{display:flex;flex-direction:column;height:100vh;height:100dvh}
+.essai{flex:none;margin:0;padding:calc(env(safe-area-inset-top) + 4px) 12px 4px;background:#ffc62e;color:#1b1500;font-size:14px;font-weight:700;text-align:center}
+body #app{flex:1;min-height:0;height:auto}
+body .cadre{height:100%}
+body .hero{padding-top:10px}
+body .head{padding-top:18px}
+body .seul{padding-top:24px}
+body dialog{max-height:calc(94% - env(safe-area-inset-top))}
+@media(min-width:700px) and (min-height:700px){body .cadre{height:min(880px,calc(100% - 32px))}}

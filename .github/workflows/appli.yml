@@ -45,3 +45,34 @@ jobs:
         with: { path: dist }
       - id: pages
         uses: actions/deploy-pages@v4
+
+  # Version pour le serveur : un seul commit sans historique sur livraison-test. La mise en ligne est un geste à part (enligne.yml).
+  livrer:
+    needs: verifier
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.VITE_API_URL != '' && vars.VITE_GOOGLE_CLIENT_ID != ''
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    concurrency: { group: livraison, cancel-in-progress: false }
+    steps:
+      - uses: actions/checkout@v6
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v6
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: outils/assembler.sh "$RUNNER_TEMP/livraison"
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
+          VITE_API_URL_TEST: ${{ vars.VITE_API_URL_TEST }}
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
+      - name: Pousser sur livraison-test
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GIT_AUTHOR_NAME: Livraison
+          GIT_AUTHOR_EMAIL: livraison@localhost
+          GIT_COMMITTER_NAME: Livraison
+          GIT_COMMITTER_EMAIL: livraison@localhost
+        run: |
+          export GIT_INDEX_FILE="$RUNNER_TEMP/index"
+          git --work-tree="$RUNNER_TEMP/livraison" add --all --force
+          commit=$(git commit-tree "$(git write-tree)" -m "Livraison $(cat "$RUNNER_TEMP/livraison/VERSION")")
+          git -c credential.helper='!gh auth git-credential' push --force origin "$commit:refs/heads/livraison-test"

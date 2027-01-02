@@ -15,4 +15,8 @@ npm run dev     # avec VITE_API_URL et VITE_GOOGLE_CLIENT_ID dans .env.local
 
 Mise en ligne pas à pas : [docs/mise-en-ligne.md](docs/mise-en-ligne.md).
 
+## Sur le serveur
+
+L'appli est aussi livrée pour https://budget.kirigoinc.fr/ et, avec un classeur d'essai, https://budget-test.kirigoinc.fr/. `outils/assembler.sh` compose la livraison ; chaque modification de `main` la pousse sur la branche `livraison-test`, et le workflow « Mettre en ligne » la recopie sur `livraison`. Détails dans [le guide](docs/mise-en-ligne.md#sur-le-serveur).
+
 Le dépôt est destiné à être public : ni adresse e-mail, ni prénom, ni montant réel, ni identifiant de fichier Drive.

@@ -59,6 +59,17 @@ L'autorisation porte sur tous les classeurs du compte, car Google n'offre pas d'
 
 Ensuite, chaque modification fusionnée dans `main` est vérifiée puis publiée toute seule.
 
+## Sur le serveur
+
+GitHub Pages continue de marcher pendant la transition. Deux adresses s'ajoutent : https://budget.kirigoinc.fr/ et https://budget-test.kirigoinc.fr/, cette dernière reliée à un **autre** classeur, rempli de données inventées, avec son propre script (étape 2).
+
+1. Dans le client Google de l'étape 1, ajoute sans rien retirer :
+   - Origines JavaScript autorisées : `https://budget.kirigoinc.fr` et `https://budget-test.kirigoinc.fr`
+   - URI de redirection autorisés : `https://budget.kirigoinc.fr/` et `https://budget-test.kirigoinc.fr/` (avec la barre oblique à la fin)
+2. Dans les variables GitHub de l'étape 3, ajoute `VITE_API_URL_TEST` : l'adresse `/exec` du script du classeur d'essai. Tant qu'elle manque, la version d'essai affiche « Appli à configurer ».
+
+Chaque modification fusionnée dans `main` est livrée sur la branche `livraison-test`, que sert l'adresse d'essai. Une fois essayée : **Actions > Mettre en ligne > Run workflow**. La branche `livraison`, que sert la vraie adresse, pointe alors sur exactement la même livraison. Ces deux branches sont écrites par GitHub : n'y modifie rien à la main.
+
 ## 4. Installer sur les téléphones
 
 **Android, avec Chrome** : ouvre l'adresse de l'appli, menu à trois points, **Ajouter à l'écran d'accueil**, puis **Installer**. Ouvre l'icône et connecte-toi.
